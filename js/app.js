@@ -77,7 +77,7 @@ function checkNotify() {
   if (!fresh || lastNotifiedKey === current.key || sent === current.key) return;
   lastNotifiedKey = current.key;
   try { localStorage.setItem(sentKey, current.key); } catch { /* ignore */ }
-  const title = `Начинается: ${current.task}`;
+  const title = current.prayer ? `🕌 ${current.task}` : `Начинается: ${current.task}`;
   const body = `До ${new Date(current.endMs).toLocaleTimeString('ru-RU', { timeZone: 'Asia/Dushanbe', hour: '2-digit', minute: '2-digit' })}`;
   if (navigator.serviceWorker?.controller) {
     navigator.serviceWorker.ready.then((reg) => reg.showNotification(title, { body, icon: 'icons/icon-192.png', tag: current.key }));
@@ -107,7 +107,16 @@ async function start() {
   checkNotify();
 
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-    navigator.serviceWorker.register('sw.js').catch(() => { /* офлайн недоступен, но приложение работает */ });
+    // Если вышла новая версия (новый service worker взял управление) — один раз перезагружаемся,
+    // чтобы сразу показать новое расписание, а не старое из кэша.
+    const hadController = !!navigator.serviceWorker.controller;
+    let reloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!hadController || reloaded) return;
+      reloaded = true;
+      location.reload();
+    });
+    navigator.serviceWorker.register('sw.js').then((reg) => reg.update()).catch(() => { /* офлайн недоступен, но приложение работает */ });
   }
 }
 

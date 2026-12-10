@@ -15,8 +15,8 @@ export default function settings(el) {
           <span>Уроки заканчиваются в</span>
           <input type="time" id="lessons-end" value="${s.lessonsEnd}" step="300">
         </label>
-        <p class="muted small">По умолчанию ${DEFAULT_LESSONS_END}. Если уроки кончаются позже или раньше, все блоки после них
-          сдвигаются на ту же разницу. Время подъёма не меняется.</p>
+        <p class="muted small">По умолчанию ${DEFAULT_LESSONS_END}. Меняется конец второго блока уроков (после Асра);
+          все блоки после него сдвигаются на ту же разницу. Время подъёма не меняется.</p>
         ${s.lessonsEnd !== DEFAULT_LESSONS_END ? `<button class="btn wide" data-act="lessons-reset">Вернуть ${DEFAULT_LESSONS_END}</button>` : ''}
       </section>
 

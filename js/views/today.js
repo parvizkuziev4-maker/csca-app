@@ -21,7 +21,9 @@ export default function today(el, ctx) {
     const blocks = schedule.blocksFor(date, lessonsEnd);
     const { current, next } = schedule.locate(now.date, now.ms, lessonsEnd);
 
-    const study = blocks.filter((b) => !NON_STUDY.has(b.type));
+    const study = blocks.filter((b) => !NON_STUDY.has(b.type) && !b.prayer);
+    const prayers = blocks.filter((b) => b.prayer);
+    const prayersDone = prayers.filter((b) => s.done[b.key]).length;
     const studyDone = study.filter((b) => s.done[b.key]).length;
     const dayPct = pct(studyDone, study.length);
 
@@ -58,6 +60,7 @@ export default function today(el, ctx) {
           </div>
           ${progressBar(dayPct)}
           <div class="muted small">Сделано учебных блоков: ${studyDone} из ${study.length}</div>
+          ${prayers.length ? `<div class="prayer-count">🕌 Намазы: ${prayersDone} из ${prayers.length}</div>` : ''}
         </section>
 
         <ol class="timeline">
@@ -119,12 +122,12 @@ function nowCard(current, next, nowMs, s) {
   const passed = current ? pct(total - leftMin, total) : 0;
   const nextIn = next ? Math.ceil((next.startMs - nowMs) / 60000) : 0;
   return `
-    <section class="card now ${current ? 'type-' + current.type : ''}">
+    <section class="card now ${current ? 'type-' + current.type : ''} ${current?.prayer ? 'prayer' : ''}">
       <div class="now-label">Сейчас</div>
       ${current ? `
-        <div class="now-task">${esc(current.task)}</div>
+        <div class="now-task">${current.prayer ? '🕌 ' : ''}${esc(current.task)}</div>
         <div class="now-meta">
-          <span class="chip type-${current.type}">${TYPE_LABELS[current.type] || current.type}</span>
+          ${chip(current)}
           ${minToHm(current.startMin)}–${minToHm(current.endMin)}
           ${current.date !== dushanbeNow().date ? '<span class="muted">(со вчера)</span>' : ''}
         </div>
@@ -136,7 +139,7 @@ function nowCard(current, next, nowMs, s) {
       ${next ? `
         <div class="next">
           <span class="muted">Дальше через ${fmtLeft(nextIn)}:</span>
-          <b>${minToHm(next.startMin)}</b> ${esc(next.task)}
+          <b>${minToHm(next.startMin)}</b> ${next.prayer ? '🕌 ' : ''}${esc(next.task)}
         </div>` : ''}
     </section>`;
 }
@@ -145,16 +148,16 @@ function blockRow(b, s, nowMs, current) {
   const done = !!s.done[b.key];
   const isCurrent = current && current.key === b.key;
   const past = b.endMs <= nowMs;
-  const missed = past && !done && !NON_STUDY.has(b.type);
+  const missed = past && !done && !NON_STUDY.has(b.type) && !b.prayer;
   const special = b.type === 'csca' || b.type === 'exam';
   const leftMin = isCurrent ? Math.ceil((b.endMs - nowMs) / 60000) : 0;
   return `
-    <li class="tl-item type-${b.type} ${isCurrent ? 'current' : ''} ${done ? 'done' : ''} ${missed ? 'missed' : ''} ${special ? 'special' : ''} ${past && !missed ? 'past' : ''}">
+    <li class="tl-item type-${b.type} ${isCurrent ? 'current' : ''} ${done ? 'done' : ''} ${missed ? 'missed' : ''} ${special ? 'special' : ''} ${b.prayer ? 'prayer' : ''} ${past && !missed ? 'past' : ''}">
       <div class="tl-time">${minToHm(b.startMin)}<span>${minToHm(b.endMin)}</span></div>
       <div class="tl-body">
-        <div class="tl-task">${esc(b.task)}</div>
+        <div class="tl-task">${b.prayer ? '<span class="prayer-icon" aria-hidden="true">🕌</span> ' : ''}${esc(b.task)}</div>
         <div class="tl-meta">
-          <span class="chip type-${b.type}">${TYPE_LABELS[b.type] || b.type}</span>
+          ${chip(b)}
           ${isCurrent ? `<span class="now-badge">сейчас · ещё ${fmtLeft(leftMin)}</span>` : ''}
           ${missed ? '<span class="missed-badge">не сделано</span>' : ''}
           ${b.shifted ? '<span class="muted small">сдвинуто</span>' : ''}
@@ -163,6 +166,12 @@ function blockRow(b, s, nowMs, current) {
       <button class="check ${done ? 'on' : ''}" data-done="${b.key}" aria-pressed="${done}"
         aria-label="${done ? 'Снять отметку' : 'Отметить сделанным'}: ${esc(b.task)}">${done ? '✓' : ''}</button>
     </li>`;
+}
+
+function chip(b) {
+  return b.prayer
+    ? '<span class="chip prayer">Намаз</span>'
+    : `<span class="chip type-${b.type}">${TYPE_LABELS[b.type] || b.type}</span>`;
 }
 
 function fmtLeft(min) {

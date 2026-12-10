@@ -1,7 +1,7 @@
 // Проверка данных и логики расписания. Запуск из папки csca-app:
 //   node tools/check.mjs
 // Проверяет: все картинки на месте и читаются, ответы A–D из cards.json,
-// текущий блок в 23:00 и 00:30 (сон через полночь), сдвиг после уроков.
+// нет пересечений, 5 намазов в день, текущий блок в 12:25, 15:25, 23:00 и 00:30, сдвиг после уроков.
 import { readFileSync, existsSync, statSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -56,6 +56,37 @@ function at(date, hm) {
 }
 const describe = (b) => b ? `${b.date} ${minToHm(b.startMin)}–${minToHm(b.endMin)} [${b.type}] ${b.task}` : 'нет';
 
+// Нет пересечений блоков (во всём расписании, включая сон через полночь)
+const allBlocks = data.days.flatMap((d) => sch.blocksFor(d.date, '17:00')).sort((a, b) => a.startMs - b.startMs);
+const overlaps = allBlocks.slice(1).filter((b, i) => b.startMs < allBlocks[i].endMs)
+  .map((b, i) => `${describe(allBlocks.find((x) => x.endMs > b.startMs && x !== b && x.startMs <= b.startMs))} ⟂ ${describe(b)}`);
+ok(overlaps.length === 0, `блоки не пересекаются${overlaps.length ? ':\n   ' + overlaps.join('\n   ') : ''}`);
+const overlapsShift = data.days.flatMap((d) => sch.blocksFor(d.date, '18:00'))
+  .filter((b, i, arr) => arr.some((x) => x !== b && x.date === b.date && x.startMs < b.endMs && b.startMs < x.endMs));
+ok(overlapsShift.length === 0, 'при уроках до 18:00 блоки внутри дня тоже не пересекаются');
+
+// Ключи отметок уникальны
+const keys = allBlocks.map((b) => b.key);
+ok(new Set(keys).size === keys.length, `ключи блоков уникальны (${keys.length})`);
+
+// Намазы: 5 в каждый день, тип life, не учебные
+for (const d of data.days) {
+  const pr = sch.blocksFor(d.date, '17:00').filter((b) => b.prayer);
+  if (pr.length !== 5) ok(false, `${d.date}: намазов ${pr.length} (ожидается 5)`);
+}
+ok(data.days.every((d) => sch.blocksFor(d.date, '17:00').filter((b) => b.prayer).length === 5),
+  `в каждом из ${data.days.length} дней по 5 намазов`);
+
+// Текущий блок в 12:25 и 15:25 (намазы Зухр и Аср)
+for (const day of data.days.slice(0, 3)) {
+  for (const hm of ['12:25', '15:25']) {
+    const r = at(day.date, hm);
+    const [h, m] = hm.split(':').map(Number);
+    const exp = sch.blocksFor(day.date, '17:00').filter((x) => x.startMin <= h * 60 + m && h * 60 + m < x.endMin).pop() || null;
+    ok((r.current?.key || null) === (exp?.key || null), `${day.date} ${hm} → ${describe(r.current)}`);
+  }
+}
+
 // Берём дни, у которых есть «вчера» в расписании
 let sleepChecks = 0;
 for (const day of data.days.slice(1)) {
@@ -92,11 +123,19 @@ if (withLessons) {
     `${withLessons.date}: уроки до 17:30 → ${after.length} блоков сдвинуты на 30 мин, подъём не изменился`);
 }
 
+// Уроки разбиты на два блока: меняется только конец второго (15:35–17:00), первый (14:00–15:20) на месте
+if (withLessons) {
+  const moved = sch.blocksFor(withLessons.date, '17:30').filter((b) => b.type === 'lessons');
+  ok(moved.length === 2 && minToHm(moved[0].startMin) === '14:00' && minToHm(moved[0].endMin) === '15:20'
+    && minToHm(moved[1].startMin) === '15:35' && minToHm(moved[1].endMin) === '17:30',
+    `${withLessons.date}: уроки до 17:30 → ${moved.map((b) => minToHm(b.startMin) + '–' + minToHm(b.endMin)).join(' и ')}`);
+}
+
 const shortDays = data.days.filter((d) => d.blocks.some((b) => b.type === 'lessons') && !d.blocks.some((b) => b.type === 'lessons' && b.end === '17:00'));
 for (const d of shortDays) {
   const same = JSON.stringify(sch.blocksFor(d.date, '17:00').map((b) => [b.startMs, b.endMs]))
     === JSON.stringify(sch.blocksFor(d.date, '18:30').map((b) => [b.startMs, b.endMs]));
-  ok(same, `${d.date}: уроки до 15:30 + пробный экзамен — при смене настройки расписание не меняется`);
+  ok(same, `${d.date}: уроки до 15:20 + пробный экзамен — при смене настройки расписание не меняется`);
 }
 
 console.log(failed ? `\n❌ Ошибок: ${failed}` : '\n✅ Все проверки пройдены');

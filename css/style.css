@@ -16,6 +16,8 @@
   --warn-bg: #fff2d9;
   --special: #7b3fe4;      /* csca / exam */
   --special-bg: #f1e9ff;
+  --prayer: #0f8577;       /* намаз */
+  --prayer-bg: #e0f5f1;
   --now: #2f5bd3;
   --now-bg: #e6edff;
   --shadow: 0 1px 2px rgba(20, 30, 60, .06), 0 2px 8px rgba(20, 30, 60, .05);
@@ -42,6 +44,8 @@
     --warn-bg: #3a2c12;
     --special: #b48cff;
     --special-bg: #2b2140;
+    --prayer: #3fd1bd;
+    --prayer-bg: #12302c;
     --now: #6d93ff;
     --now-bg: #1c2747;
     --shadow: none;
@@ -65,6 +69,8 @@
   --warn-bg: #3a2c12;
   --special: #b48cff;
   --special-bg: #2b2140;
+  --prayer: #3fd1bd;
+  --prayer-bg: #12302c;
   --now: #6d93ff;
   --now-bg: #1c2747;
   --shadow: none;
@@ -205,6 +211,10 @@ select, input[type="time"], .search {
 }
 .chip.type-csca, .chip.type-exam { background: var(--special); color: #fff; }
 .chip.type-sleep, .chip.type-life, .chip.type-break { opacity: .8; }
+.chip.prayer { background: var(--prayer); color: var(--surface); }
+.now.prayer { border-color: var(--prayer); background: var(--prayer-bg); }
+.now.prayer .now-label { color: var(--prayer); }
+.prayer-count { margin-top: 4px; font-size: .9rem; font-weight: 600; color: var(--prayer); }
 .chip.type-lessons { background: var(--warn-bg); color: var(--warn); }
 .chip.type-gym { background: var(--ok-bg); color: var(--ok); }
 .chip.type-test, .chip.type-review { background: var(--now-bg); color: var(--now); }
@@ -220,6 +230,9 @@ select, input[type="time"], .search {
 .tl-task { font-weight: 600; }
 .tl-meta { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 4px; }
 .tl-item.special { border-left-color: var(--special); background: var(--special-bg); }
+.tl-item.prayer { border-left-color: var(--prayer); background: var(--prayer-bg); }
+.tl-item.prayer .tl-task { color: var(--prayer); }
+.tl-item.current.prayer { border-color: var(--prayer); box-shadow: 0 0 0 2px var(--prayer); }
 .tl-item.current { border-color: var(--now); border-left-color: var(--now); box-shadow: 0 0 0 2px var(--now); }
 .tl-item.current.special { border-color: var(--special); box-shadow: 0 0 0 2px var(--special); }
 .tl-item.missed { border-left-color: var(--bad); background: var(--bad-bg); }

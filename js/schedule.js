@@ -12,9 +12,14 @@ export const TYPE_LABELS = {
   topic: 'Тема', lessons: 'Уроки', gym: 'Спорт', csca: 'CSCA', exam: 'Экзамен', sleep: 'Сон',
 };
 
-export function blockKey(date, index) {
-  return `${date}#${index}`;
+// Ключ отметки «сделано»: дата + время начала (уникально в пределах дня).
+// Не по номеру блока — иначе при обновлении расписания галочки «переехали» бы на другие блоки.
+export function blockKey(date, start) {
+  return `${date}@${start}`;
 }
+
+// Намаз — блок, текст которого начинается с «Намаз:». Не входит в прогресс дня, но у него есть галочка.
+export const isPrayer = (b) => /^Намаз:/.test(b.task || '');
 
 // Блоки одного дня с учётом сдвига. Возвращает массив:
 // { key, index, date, task, type, startMin, endMin, startMs, endMs }
@@ -25,13 +30,14 @@ export function resolveDay(day, lessonsEnd = DEFAULT_LESSONS_END) {
     const startMin = hmToMin(b.start);
     let endMin = hmToMin(b.end);
     if (endMin <= startMin) endMin += 1440; // переход через полночь (сон)
-    return { ...b, index, date: day.date, key: blockKey(day.date, index), startMin, endMin };
+    return { ...b, index, date: day.date, key: blockKey(day.date, b.start), prayer: isPrayer(b), startMin, endMin };
   });
 
   // Сдвиг: всё, что после блока «lessons», двигается на ту же разницу.
   // У сна сдвигается только начало, время подъёма остаётся прежним.
-  // Доп. уроки — блок «lessons», который по расписанию заканчивается в 17:00.
-  // В дни, где уроки короче (до 15:30, потом пробный экзамен в фиксированное время), ничего не сдвигаем.
+  // Доп. уроки — блок «lessons», который по расписанию заканчивается в 17:00
+  // (в дни с двумя блоками уроков это второй блок, 15:35–17:00; меняется только его конец).
+  // В дни, где уроки кончаются раньше (в 15:20, потом пробный экзамен в фиксированное время), ничего не сдвигаем.
   const li = blocks.findIndex((b) => b.type === 'lessons' && b.endMin === hmToMin(DEFAULT_LESSONS_END));
   const delta = hmToMin(lessonsEnd) - hmToMin(DEFAULT_LESSONS_END);
   if (li !== -1 && delta !== 0) {
