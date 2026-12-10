@@ -1,6 +1,5 @@
 // Service worker: кэширует приложение, данные и все картинки карточек, чтобы всё работало без интернета.
-// При изменении кода увеличьте VERSION — телефон скачает новую версию.
-const VERSION = 'csca-v3';
+const VERSION = 'csca-20261210-2330'; // при публикации (npm run deploy) номер ставится автоматически
 
 const SHELL = [
   './',
@@ -8,6 +7,7 @@ const SHELL = [
   'manifest.webmanifest',
   'css/style.css',
   'js/app.js',
+  'js/version.js',
   'js/ui.js',
   'js/time.js',
   'js/schedule.js',
@@ -29,19 +29,13 @@ self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(VERSION);
     // cache: 'reload' — брать файлы из сети, а не из HTTP-кэша браузера (иначе может закэшироваться старая версия)
-    const fresh = (url) => new Request(url, { cache: 'reload' });
     await cache.addAll(SHELL.map(fresh));
-    // Картинки всех карточек — по списку из cards.json
-    const res = await cache.match('cards.json');
-    const data = await res.json();
-    const cards = Array.isArray(data) ? data : data.cards || [];
-    const urls = [...new Set(cards.map((c) => {
-      const img = String(c.image || '');
-      return img.includes('/') ? img : `images/${img}`;
-    }))];
-    // Партиями, чтобы не перегружать телефон
-    for (let i = 0; i < urls.length; i += 24) {
-      await cache.addAll(urls.slice(i, i + 24).map(fresh));
+    // Картинки не меняются: переносим их из старого кэша (быстро, без интернета).
+    // Чего нет — докачаем после активации, чтобы новая версия включилась сразу.
+    for (const url of await imageUrls(cache)) {
+      if (await cache.match(url)) continue;
+      const old = await caches.match(url);
+      if (old) await cache.put(url, old);
     }
     await self.skipWaiting();
   })());
@@ -49,28 +43,58 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
-    for (const key of await caches.keys()) if (key !== VERSION) await caches.delete(key);
     await self.clients.claim();
+    for (const key of await caches.keys()) if (key !== VERSION) await caches.delete(key);
+    // Докачать недостающие картинки (если не получится — докачаются при следующем запуске или при просмотре)
+    const cache = await caches.open(VERSION);
+    const missing = [];
+    for (const url of await imageUrls(cache)) if (!(await cache.match(url))) missing.push(url);
+    for (let i = 0; i < missing.length; i += 24) {
+      await Promise.all(missing.slice(i, i + 24).map((u) =>
+        fetch(fresh(u)).then((r) => r.ok && cache.put(u, r)).catch(() => {})));
+    }
   })());
 });
 
-// Сначала кэш (быстро и офлайн), в фоне обновляем код и JSON из сети.
+function fresh(url) { return new Request(url, { cache: 'reload' }); }
+
+async function imageUrls(cache) {
+  const res = await cache.match('cards.json');
+  if (!res) return [];
+  const data = await res.json();
+  const cards = Array.isArray(data) ? data : data.cards || [];
+  return [...new Set(cards.map((c) => {
+    const img = String(c.image || '');
+    return img.includes('/') ? img : `images/${img}`;
+  }))];
+}
+
+// Код и данные: сначала сеть (чтобы сразу видеть новое расписание), без интернета — из кэша.
+// Картинки: сначала кэш (они не меняются).
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+  const isImage = /\/images\//.test(req.url);
   event.respondWith((async () => {
     const cache = await caches.open(VERSION);
-    const cached = await cache.match(req, { ignoreSearch: true });
-    const isImage = /\/images\//.test(req.url);
-    const network = fetch(req).then((res) => {
-      if (res.ok && !isImage) cache.put(req, res.clone());
-      return res;
-    }).catch(() => null);
-    if (cached) {
-      if (!isImage) event.waitUntil(network);
-      return cached;
+    if (isImage) {
+      const cached = await cache.match(req, { ignoreSearch: true });
+      if (cached) return cached;
+      const res = await fetch(req).catch(() => null);
+      if (res && res.ok) cache.put(req, res.clone());
+      return res || Response.error();
     }
-    return (await network) || (req.mode === 'navigate' ? cache.match('index.html') : Response.error());
+    try {
+      const res = await Promise.race([
+        fetch(req, { cache: 'no-cache' }),
+        new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 4000)),
+      ]);
+      if (res.ok) cache.put(req, res.clone());
+      return res;
+    } catch {
+      const cached = await cache.match(req, { ignoreSearch: true });
+      return cached || (req.mode === 'navigate' ? cache.match('index.html') : Response.error());
+    }
   })());
 });
 

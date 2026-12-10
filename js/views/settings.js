@@ -2,6 +2,7 @@
 import * as store from '../store.js';
 import { DEFAULT_LESSONS_END } from '../schedule.js';
 import { toast, applyTheme } from '../ui.js';
+import { APP_VERSION } from '../version.js';
 
 export default function settings(el) {
   function render() {
@@ -51,6 +52,13 @@ export default function settings(el) {
         </div>
         <p class="muted small">Прогресс хранится только на этом устройстве (localStorage). Чтобы перенести его на телефон —
           сделайте экспорт здесь и импорт там.</p>
+      </section>
+
+      <section class="card">
+        <h2>Обновление</h2>
+        <p class="muted small">Версия: <b>${APP_VERSION}</b>. Если на телефоне видно старое расписание — нажмите кнопку.
+          Приложение заново скачает все файлы. Прогресс и отметки не удаляются.</p>
+        <button class="btn wide" data-act="update">🔄 Обновить приложение</button>
       </section>`;
   }
 
@@ -108,6 +116,16 @@ export default function settings(el) {
         setTimeout(() => URL.revokeObjectURL(a.href), 1000);
         break;
       }
+      case 'update':
+        toast('Обновляю…');
+        (async () => {
+          try {
+            for (const r of (await navigator.serviceWorker?.getRegistrations()) || []) await r.unregister();
+            for (const k of (await caches?.keys()) || []) await caches.delete(k);
+          } catch { /* ignore */ }
+          location.reload();
+        })();
+        break;
       case 'reset':
         if (confirm('Удалить весь прогресс: отметки блоков, темы, карточки, стопку ошибок и результаты экзаменов?')) {
           store.reset();

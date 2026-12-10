@@ -20,11 +20,14 @@ const TITLES = {
 const ctx = { schedule: null, cards: [], cardsById: new Map(), exams: [] };
 let active = null; // { name, cleanup }
 
+let scheduleText = '';
+
 async function loadData() {
   const [sch, crd] = await Promise.all([
     fetch('schedule.json').then((r) => { if (!r.ok) throw new Error('schedule.json'); return r.json(); }),
     fetch('cards.json').then((r) => { if (!r.ok) throw new Error('cards.json'); return r.json(); }),
   ]);
+  scheduleText = JSON.stringify(sch);
   ctx.schedule = makeSchedule(sch);
   ctx.cards = Array.isArray(crd) ? crd : (crd.cards || []);
   ctx.cardsById = new Map(ctx.cards.map((c) => [String(c.id), c]));
@@ -118,6 +121,25 @@ async function start() {
     });
     navigator.serviceWorker.register('sw.js').then((reg) => reg.update()).catch(() => { /* офлайн недоступен, но приложение работает */ });
   }
+
+  // iPhone не перезапускает приложение, когда его открывают из фона.
+  // Поэтому при каждом возвращении проверяем обновления сами.
+  let lastCheck = Date.now();
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible' || Date.now() - lastCheck < 60000) return;
+    lastCheck = Date.now();
+    checkForUpdate();
+  });
+}
+
+// Проверка обновления: новый service worker и/или новое расписание → перезагрузка.
+export async function checkForUpdate() {
+  try { (await navigator.serviceWorker?.getRegistration())?.update(); } catch { /* ignore */ }
+  try {
+    const r = await fetch('schedule.json', { cache: 'no-cache' });
+    if (r.ok && JSON.stringify(await r.json()) !== scheduleText) { location.reload(); return true; }
+  } catch { /* нет интернета */ }
+  return false;
 }
 
 start();

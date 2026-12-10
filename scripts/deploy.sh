@@ -9,6 +9,12 @@ LOGIN=$(gh api user --jq .login)
 
 node tools/check.mjs
 
+# Новый номер версии при каждой публикации — телефон увидит, что вышло обновление
+STAMP="csca-$(date '+%Y%m%d-%H%M')"
+sed -i '' "s/^const VERSION = '[^']*'/const VERSION = '$STAMP'/" sw.js
+sed -i '' "s/APP_VERSION = '[^']*'/APP_VERSION = '$STAMP'/" js/version.js
+echo "Версия: $STAMP"
+
 if [ ! -d .git ]; then
   git init -q -b main
   # Те же имя и e-mail (адрес GitHub без настоящей почты), что в репозитории «Мой день»
