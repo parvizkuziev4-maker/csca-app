@@ -3,6 +3,7 @@ import * as store from '../store.js';
 import { dushanbeNow, parseExamStart, formatDateRu, minToHm, plural } from '../time.js';
 import { NON_STUDY, TYPE_LABELS } from '../schedule.js';
 import { esc, pct, progressBar } from '../ui.js';
+import { linkFor } from '../links.js';
 
 let viewDate = null; // выбранный день (null = сегодня)
 
@@ -20,6 +21,9 @@ export default function today(el, ctx) {
     const day = schedule.getDay(date);
     const blocks = schedule.blocksFor(date, lessonsEnd);
     const { current, next } = schedule.locate(now.date, now.ms, lessonsEnd);
+    // Куда ведёт блок (правила в links.js)
+    for (const b of blocks) b.go = linkFor(b, day);
+    if (current) current.go = linkFor(current, schedule.getDay(current.date));
 
     const study = blocks.filter((b) => !NON_STUDY.has(b.type) && !b.prayer);
     const prayers = blocks.filter((b) => b.prayer);
@@ -94,10 +98,21 @@ export default function today(el, ctx) {
     const go = e.target.closest('[data-go]');
     if (go && go.dataset.go) { viewDate = go.dataset.go === dushanbeNow().date ? null : go.dataset.go; render(); window.scrollTo(0, 0); return; }
     const chk = e.target.closest('[data-done]');
+    if (!chk) {
+      // Нажатие на блок (не на галочку) — переход
+      const item = e.target.closest('[data-href]');
+      if (item) { e.preventDefault(); openLink(item.dataset.href, item.dataset.external === '1'); return; }
+    }
     if (chk) {
       const key = chk.dataset.done;
       store.update((s) => { if (s.done[key]) delete s.done[key]; else s.done[key] = true; });
       render();
+    }
+  });
+  el.addEventListener('keydown', (e) => {
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('.tl-item[data-href]')) {
+      e.preventDefault();
+      openLink(e.target.dataset.href, e.target.dataset.external === '1');
     }
   });
   el.addEventListener('change', (e) => {
@@ -133,6 +148,8 @@ function nowCard(current, next, nowMs, s) {
         </div>
         <div class="now-left">Осталось <b>${fmtLeft(leftMin)}</b></div>
         ${progressBar(passed, 'thin')}
+        ${current.go ? `<button class="btn wide go-btn" data-href="${esc(current.go.href)}" data-external="${current.go.external ? 1 : 0}">
+          ${esc(current.go.label)} ›</button>` : ''}
         ${current.type !== 'sleep' ? `<button class="btn ${s.done[current.key] ? 'ok' : 'primary'} wide" data-done="${current.key}">
           ${s.done[current.key] ? '✓ Сделано' : 'Отметить «сделано»'}</button>` : ''}
       ` : `<div class="now-task">Свободное время</div>`}
@@ -152,7 +169,8 @@ function blockRow(b, s, nowMs, current) {
   const special = b.type === 'csca' || b.type === 'exam';
   const leftMin = isCurrent ? Math.ceil((b.endMs - nowMs) / 60000) : 0;
   return `
-    <li class="tl-item type-${b.type} ${isCurrent ? 'current' : ''} ${done ? 'done' : ''} ${missed ? 'missed' : ''} ${special ? 'special' : ''} ${b.prayer ? 'prayer' : ''} ${past && !missed ? 'past' : ''}">
+    <li ${b.go ? `data-href="${esc(b.go.href)}" data-external="${b.go.external ? 1 : 0}" tabindex="0" role="link"` : ''}
+      class="tl-item type-${b.type} ${b.go ? 'has-link' : ''} ${isCurrent ? 'current' : ''} ${done ? 'done' : ''} ${missed ? 'missed' : ''} ${special ? 'special' : ''} ${b.prayer ? 'prayer' : ''} ${past && !missed ? 'past' : ''}">
       <div class="tl-time">${minToHm(b.startMin)}<span>${minToHm(b.endMin)}</span></div>
       <div class="tl-body">
         <div class="tl-task">${b.prayer ? '<span class="prayer-icon" aria-hidden="true">🕌</span> ' : ''}${esc(b.task)}</div>
@@ -162,7 +180,9 @@ function blockRow(b, s, nowMs, current) {
           ${missed ? '<span class="missed-badge">не сделано</span>' : ''}
           ${b.shifted ? '<span class="muted small">сдвинуто</span>' : ''}
         </div>
+        ${b.go ? `<div class="tl-go">${b.go.external ? '↗ ' : ''}${esc(b.go.label)}</div>` : ''}
       </div>
+      ${b.go ? '<span class="tl-arrow" aria-hidden="true">›</span>' : ''}
       <button class="check ${done ? 'on' : ''}" data-done="${b.key}" aria-pressed="${done}"
         aria-label="${done ? 'Снять отметку' : 'Отметить сделанным'}: ${esc(b.task)}">${done ? '✓' : ''}</button>
     </li>`;
@@ -172,6 +192,12 @@ function chip(b) {
   return b.prayer
     ? '<span class="chip prayer">Намаз</span>'
     : `<span class="chip type-${b.type}">${TYPE_LABELS[b.type] || b.type}</span>`;
+}
+
+// Внутренние ссылки — переход по #адресу (с пометкой «из расписания»), внешние — в новой вкладке
+function openLink(href, external) {
+  if (external) { window.open(href, '_blank', 'noopener'); return; }
+  location.hash = href.replace(/^#/, '') + (href.includes('?') ? '&' : '?') + 'from=today';
 }
 
 function fmtLeft(min) {

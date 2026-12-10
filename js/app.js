@@ -5,6 +5,7 @@ import { makeSchedule } from './schedule.js';
 import { dushanbeNow } from './time.js';
 import { toast, applyTheme } from './ui.js';
 import { APP_VERSION } from './version.js';
+import { parseHash } from './links.js';
 import today from './views/today.js';
 import topics from './views/topics.js';
 import cards from './views/cards.js';
@@ -43,16 +44,25 @@ async function loadData() {
 }
 
 function route() {
-  const name = (location.hash.replace('#', '').split('/')[0]) || 'today';
+  // Адрес вида #cards?exam=jan26&mode=train: имя экрана + параметры, экран сразу открывается в нужном состоянии
+  const { name, params } = parseHash(location.hash);
   const view = VIEWS[name] ? name : 'today';
   if (active?.cleanup) active.cleanup();
   document.querySelectorAll('.tabbar a').forEach((a) => a.classList.toggle('active', a.dataset.tab === view));
   document.getElementById('page-title').textContent = TITLES[view];
   // Каждый экран получает новый контейнер, чтобы обработчики старого экрана не копились
   const el = document.createElement('div');
-  document.getElementById('view').replaceChildren(el);
+  const parts = [el];
+  // Пришли из расписания — сверху кнопка назад
+  if (params.from === 'today' && view !== 'today') {
+    const back = document.createElement('div');
+    back.className = 'backbar';
+    back.innerHTML = '<a class="btn ghost" href="#today">← к расписанию</a>';
+    parts.unshift(back);
+  }
+  document.getElementById('view').replaceChildren(...parts);
   window.scrollTo(0, 0);
-  const cleanup = VIEWS[view](el, ctx);
+  const cleanup = VIEWS[view](el, ctx, params);
   active = { name: view, cleanup };
 }
 

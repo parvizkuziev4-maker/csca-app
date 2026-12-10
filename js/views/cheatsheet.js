@@ -218,11 +218,15 @@ function itemHtml([name, formula]) {
   return `<div class="fm"><dt>${name}</dt><dd>${parts}</dd></div>`;
 }
 
-export default function cheatsheet(el) {
+export default function cheatsheet(el, ctx, params = {}) {
+  // #cheatsheet?topic=conics — раскрыть раздел этой темы (разделы идут в том же порядке и с теми же названиями, что темы)
+  const topicName = (ctx?.schedule?.data?.topics || []).find((t) => t.id === params.topic)?.name;
+  const target = topicName ? SECTIONS.findIndex((s) => s.title === topicName) : -1;
+  const openIdx = target === -1 ? 0 : target;
   el.innerHTML = `
     <input class="search" type="search" id="cs-search" placeholder="Поиск: синус, эллипс, логарифм…" aria-label="Поиск по формулам">
     ${SECTIONS.map((s, i) => `
-      <details class="card cs" ${i === 0 ? 'open' : ''}>
+      <details class="card cs ${i === target ? 'flash' : ''}" ${i === openIdx ? 'open' : ''} data-i="${i}">
         <summary><span class="topic-num">${i + 1}</span><span class="topic-name">${s.title}</span></summary>
         ${s.table ? `<div class="table-wrap"><table class="tbl trig">
           <thead><tr>${s.table.head.map((h) => `<th>${h}</th>`).join('')}</tr></thead>
@@ -246,4 +250,6 @@ export default function cheatsheet(el) {
       if (q) d.open = any;
     });
   });
+
+  if (target !== -1) requestAnimationFrame(() => el.querySelector(`details[data-i="${target}"]`)?.scrollIntoView({ block: 'start' }));
 }

@@ -8,8 +8,15 @@ const openTopics = new Set();
 const subName = (s) => (typeof s === 'string' ? s : s?.name || s?.title || '');
 const subKey = (topicId, i) => `${topicId}|${i}`;
 
-export default function topics(el, ctx) {
+export default function topics(el, ctx, params = {}) {
   const list = ctx.schedule.data.topics || [];
+  // #topics?id=func,ineq — раскрыть эти темы (остальные свернуть) и прокрутить к первой
+  const wanted = String(params.id || '').split(',').filter((id) => list.some((t) => t.id === id));
+  if (wanted.length) {
+    onlyRepeat = false;
+    openTopics.clear();
+    wanted.forEach((id) => openTopics.add(id));
+  }
 
   function stats(t, s) {
     const n = t.sub.length;
@@ -96,4 +103,10 @@ export default function topics(el, ctx) {
   }, true);
 
   render();
+  if (wanted.length) {
+    const opened = wanted.map((id) => el.querySelector(`details[data-topic="${id}"]`)).filter(Boolean);
+    opened.forEach((d) => d.classList.add('flash'));
+    const first = el.querySelector('details.topic.flash'); // первая из нужных по порядку на экране
+    requestAnimationFrame(() => first?.scrollIntoView({ block: 'start' }));
+  }
 }

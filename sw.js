@@ -1,5 +1,5 @@
 // Service worker: кэширует приложение, данные и все картинки карточек, чтобы всё работало без интернета.
-const VERSION = 'csca-20261210-2337'; // при публикации (npm run deploy) номер ставится автоматически
+const VERSION = 'csca-20261211-0001'; // при публикации (npm run deploy) номер ставится автоматически
 
 const SHELL = [
   './',
@@ -8,6 +8,7 @@ const SHELL = [
   'css/style.css',
   'js/app.js',
   'js/version.js',
+  'js/links.js',
   'js/ui.js',
   'js/time.js',
   'js/schedule.js',

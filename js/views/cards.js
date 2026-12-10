@@ -8,7 +8,7 @@ const EXAM_MINUTES = 60;
 
 // Состояние экрана живёт между переключениями вкладок
 const st = {
-  filter: 'all',   // 'all' | 'mistakes' | id экзамена
+  filter: 'all',   // 'all' | 'mistakes' | 'mistakes:<id экзамена>' | id экзамена
   mode: 'menu',    // 'menu' | 'train' | 'exam' | 'examResult'
   order: [],       // id карточек для тренировки
   pos: 0,
@@ -19,9 +19,10 @@ const st = {
 
 const answerOf = (card) => String(card.answer).trim().toUpperCase();
 
-export default function cards(el, ctx) {
+export default function cards(el, ctx, params = {}) {
   const byId = ctx.cardsById;
   let timer = null;
+  const examName = (id) => ctx.exams.find((x) => String(x.id) === String(id))?.name || String(id);
   // Переход со страницы «Результаты» → сразу стопка ошибок
   try {
     if (sessionStorage.getItem('csca-filter')) {
@@ -35,6 +36,10 @@ export default function cards(el, ctx) {
     const s = store.get();
     if (st.filter === 'all') return ctx.cards;
     if (st.filter === 'mistakes') return ctx.cards.filter((c) => s.mistakes[String(c.id)]);
+    if (st.filter.startsWith('mistakes:')) {
+      const ex = st.filter.slice(9);
+      return ctx.cards.filter((c) => s.mistakes[String(c.id)] && String(c.exam) === ex);
+    }
     return ctx.cards.filter((c) => String(c.exam) === st.filter);
   }
 
@@ -59,6 +64,7 @@ export default function cards(el, ctx) {
           <select id="filter">
             <option value="all" ${st.filter === 'all' ? 'selected' : ''}>Все экзамены (${ctx.cards.length})</option>
             <option value="mistakes" ${st.filter === 'mistakes' ? 'selected' : ''}>Стопка ошибок (${mistakesCount})</option>
+            ${st.filter.startsWith('mistakes:') ? `<option value="${esc(st.filter)}" selected>Стопка ошибок: ${esc(examName(st.filter.slice(9)))} (${list.length})</option>` : ''}
             ${ctx.exams.map((x) => `<option value="${esc(x.id)}" ${st.filter === String(x.id) ? 'selected' : ''}>${esc(x.name)} (${x.count})</option>`).join('')}
           </select>
         </label>
@@ -66,7 +72,7 @@ export default function cards(el, ctx) {
           <button class="btn primary wide" data-act="train" ${list.length ? '' : 'disabled'}>Начать по порядку</button>
           <button class="btn wide" data-act="train-shuffle" ${list.length ? '' : 'disabled'}>Вперемешку</button>
         </div>
-        ${!list.length && st.filter === 'mistakes' ? '<p class="muted">Стопка ошибок пуста — отлично!</p>' : ''}
+        ${!list.length && st.filter.startsWith('mistakes') ? '<p class="muted">Стопка ошибок пуста — отлично!</p>' : ''}
         <p class="muted small">Ошибка → карточка попадает в стопку ошибок. 3 верных ответа подряд → уходит из стопки.</p>
       </section>
 
@@ -135,10 +141,12 @@ export default function cards(el, ctx) {
   }
 
   // ---------- Экзамен ----------
-  function startExam(examId) {
+  // count — сколько первых вопросов (по номеру), minutes — таймер
+  function startExam(examId, count = 48, minutes = EXAM_MINUTES) {
     const ids = ctx.cards.filter((c) => String(c.exam) === String(examId))
-      .sort((a, b) => Number(a.number) - Number(b.number)).map((c) => String(c.id));
-    st.exam = { examId, ids, answers: {}, pos: 0, endsAt: Date.now() + EXAM_MINUTES * 60000 };
+      .sort((a, b) => Number(a.number) - Number(b.number)).map((c) => String(c.id))
+      .slice(0, count);
+    st.exam = { examId, ids, answers: {}, pos: 0, minutes, endsAt: Date.now() + minutes * 60000 };
     st.mode = 'exam';
     render();
   }
@@ -156,7 +164,7 @@ export default function cards(el, ctx) {
         <button class="btn small danger" data-act="finish">Завершить</button>
       </div>
       <section class="card qcard">
-        <div class="small muted">${esc(card.exam_name)} · вопрос ${esc(card.number)} (${ex.pos + 1} из ${ex.ids.length})</div>
+        <div class="small muted">${esc(card.exam_name)} · вопрос ${esc(card.number)} (${ex.pos + 1} из ${ex.ids.length}) · ${ex.minutes || EXAM_MINUTES} мин</div>
         <img class="qimg" src="${esc(imageUrl(card))}" alt="Вопрос ${esc(card.number)}">
         <div class="answers">
           ${LETTERS.map((L) => `<button class="ans ${ex.answers[id] === L ? 'sel' : ''}" data-xpick="${L}">${L}</button>`).join('')}
@@ -196,9 +204,10 @@ export default function cards(el, ctx) {
     }
     const exam = ctx.exams.find((x) => String(x.id) === String(ex.examId));
     const result = {
-      examId: ex.examId, examName: exam?.name || String(ex.examId), at: Date.now(),
+      examId: ex.examId, at: Date.now(),
+      examName: (exam?.name || String(ex.examId)) + (ex.ids.length < (exam?.count || 48) ? ` (вопросы 1–${ex.ids.length}, ${ex.minutes} мин)` : ''),
       score, total: ex.ids.length, answers: ex.answers, wrongIds,
-      minutes: Math.min(EXAM_MINUTES, Math.round((Date.now() - (ex.endsAt - EXAM_MINUTES * 60000)) / 60000)),
+      minutes: Math.min(ex.minutes || EXAM_MINUTES, Math.round((Date.now() - (ex.endsAt - (ex.minutes || EXAM_MINUTES) * 60000)) / 60000)),
     };
     store.update((s) => { s.exams.push(result); });
     st.lastResult = result;
@@ -283,7 +292,47 @@ export default function cards(el, ctx) {
     }
   });
 
-  render();
+  // ---------- Переход из расписания (#cards?…) ----------
+  function applyParams(p) {
+    const exam = p.exam && ctx.exams.some((x) => String(x.id) === p.exam) ? p.exam : null;
+    if (p.exam && !exam) { toast(`Экзамен «${p.exam}» не найден`); return; }
+
+    if (p.filter === 'mistakes') {
+      st.filter = exam ? `mistakes:${exam}` : 'mistakes';
+      st.order = filtered().map((c) => String(c.id));
+      st.pos = 0; st.picked = null;
+      st.mode = st.order.length ? 'train' : 'menu';
+      if (!st.order.length) toast(exam ? `В стопке ошибок нет вопросов «${examName(exam)}»` : 'Стопка ошибок пуста');
+      return;
+    }
+    if (exam && p.mode === 'exam') {
+      const count = Math.max(1, Math.min(48, Number(p.count) || 48));
+      const minutes = Math.max(1, Math.min(180, Number(p.minutes) || EXAM_MINUTES));
+      // Тот же экзамен уже идёт — продолжаем, а не сбрасываем
+      if (st.exam && String(st.exam.examId) === exam && st.exam.ids.length === count && st.exam.minutes === minutes) {
+        st.mode = 'exam';
+        return;
+      }
+      if (st.exam && !confirm('Начать новый экзамен? Текущий начатый экзамен будет сброшен.')) { st.mode = 'exam'; return; }
+      startExam(exam, count, minutes);
+      return;
+    }
+    if (exam) {
+      // Тренировка по порядку с первого нерешённого (ещё ни разу не решён верно) вопроса
+      st.filter = exam;
+      st.order = filtered().sort((a, b) => Number(a.number) - Number(b.number)).map((c) => String(c.id));
+      const s = store.get();
+      const first = st.order.findIndex((id) => !(s.cards[id]?.correct > 0));
+      st.pos = first === -1 ? 0 : first;
+      st.picked = null;
+      st.mode = 'train';
+      if (first === -1) toast('Все вопросы уже решены — начинаем с первого');
+      else if (first > 0) toast(`Продолжаем с вопроса ${first + 1}`);
+    }
+  }
+
+  if (Object.keys(params).some((k) => k !== 'from')) applyParams(params);
+  render(); // render() сам останавливает прошлый таймер, повторный вызов безопасен
   return () => clearInterval(timer);
 }
 

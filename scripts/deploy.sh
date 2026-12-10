@@ -8,6 +8,7 @@ REPO=csca-app
 LOGIN=$(gh api user --jq .login)
 
 node tools/check.mjs
+node tools/links.mjs --quiet
 
 # Новый номер версии при каждой публикации — телефон увидит, что вышло обновление
 STAMP="csca-$(date '+%Y%m%d-%H%M')"

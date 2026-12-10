@@ -242,6 +242,19 @@ select, input[type="time"], .search {
 .now-badge { font-size: .78rem; font-weight: 700; color: var(--now); }
 .missed-badge { font-size: .78rem; font-weight: 700; color: var(--bad); }
 
+/* Блок со ссылкой: весь блок нажимается, справа стрелка, галочка — отдельная кнопка */
+.tl-item.has-link { grid-template-columns: 56px 1fr 18px 48px; cursor: pointer; }
+.tl-item.has-link:active { transform: scale(.99); }
+.tl-item.has-link:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.tl-arrow { font-size: 1.6rem; line-height: 1; color: var(--primary); font-weight: 700; text-align: center; }
+.tl-go { margin-top: 4px; font-size: .8rem; color: var(--primary); font-weight: 600; }
+.go-btn { margin-top: 12px; border-color: var(--primary); color: var(--primary); }
+.backbar { margin: 0 0 10px; }
+.backbar .btn { min-height: 40px; padding: 6px 14px; font-weight: 700; }
+details.topic, details.cs { scroll-margin-top: 80px; }
+details.flash { animation: flash 1.6s ease-out 1; }
+@keyframes flash { 0%, 40% { box-shadow: 0 0 0 3px var(--primary); } 100% { box-shadow: var(--shadow); } }
+
 .check {
   width: 44px; height: 44px; border-radius: 12px; border: 2px solid var(--border);
   background: var(--surface); font-size: 1.3rem; font-weight: 800; color: #fff; cursor: pointer; flex: none;
