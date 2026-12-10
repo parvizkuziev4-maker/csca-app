@@ -69,7 +69,19 @@ export function makeSchedule(data) {
     days: data.days,
     getDay: (date) => byDate.get(date),
     blocksFor(date, lessonsEnd) {
-      return resolveDay(byDate.get(date), lessonsEnd);
+      const blocks = resolveDay(byDate.get(date), lessonsEnd);
+      // Сон через полночь заканчивается не позже первого блока следующего утра
+      // (например, сон «22:00–06:00», а подъём в 05:45 → показываем сон до 05:45).
+      const nextFirst = resolveDay(byDate.get(addDays(date, 1)), lessonsEnd)[0];
+      if (nextFirst) {
+        for (const b of blocks) {
+          if (b.type === 'sleep' && b.endMs > nextFirst.startMs && b.startMs < nextFirst.startMs) {
+            b.endMin -= (b.endMs - nextFirst.startMs) / 60000;
+            b.endMs = nextFirst.startMs;
+          }
+        }
+      }
+      return blocks;
     },
     // Текущий и следующий блок для момента nowMs; date — сегодняшняя дата по Душанбе.
     // Смотрим вчера (сон через полночь), сегодня и завтра.
