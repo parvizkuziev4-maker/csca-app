@@ -1,0 +1,114 @@
+// Точка входа: загружает данные, переключает вкладки, применяет тему,
+// регистрирует service worker и следит за уведомлениями.
+import * as store from './store.js';
+import { makeSchedule } from './schedule.js';
+import { dushanbeNow } from './time.js';
+import { toast, applyTheme } from './ui.js';
+import today from './views/today.js';
+import topics from './views/topics.js';
+import cards from './views/cards.js';
+import results from './views/results.js';
+import cheatsheet from './views/cheatsheet.js';
+import settings from './views/settings.js';
+
+const VIEWS = { today, topics, cards, results, cheatsheet, settings };
+const TITLES = {
+  today: 'Сегодня', topics: 'Темы', cards: 'Карточки',
+  results: 'Результаты', cheatsheet: 'Шпаргалка', settings: 'Настройки',
+};
+
+const ctx = { schedule: null, cards: [], cardsById: new Map(), exams: [] };
+let active = null; // { name, cleanup }
+
+async function loadData() {
+  const [sch, crd] = await Promise.all([
+    fetch('schedule.json').then((r) => { if (!r.ok) throw new Error('schedule.json'); return r.json(); }),
+    fetch('cards.json').then((r) => { if (!r.ok) throw new Error('cards.json'); return r.json(); }),
+  ]);
+  ctx.schedule = makeSchedule(sch);
+  ctx.cards = Array.isArray(crd) ? crd : (crd.cards || []);
+  ctx.cardsById = new Map(ctx.cards.map((c) => [String(c.id), c]));
+  // Список экзаменов в порядке появления
+  const seen = new Map();
+  for (const c of ctx.cards) {
+    if (!seen.has(c.exam)) seen.set(c.exam, { id: c.exam, name: c.exam_name || String(c.exam), count: 0 });
+    seen.get(c.exam).count++;
+  }
+  ctx.exams = [...seen.values()];
+}
+
+function route() {
+  const name = (location.hash.replace('#', '').split('/')[0]) || 'today';
+  const view = VIEWS[name] ? name : 'today';
+  if (active?.cleanup) active.cleanup();
+  document.querySelectorAll('.tabbar a').forEach((a) => a.classList.toggle('active', a.dataset.tab === view));
+  document.getElementById('page-title').textContent = TITLES[view];
+  // Каждый экран получает новый контейнер, чтобы обработчики старого экрана не копились
+  const el = document.createElement('div');
+  document.getElementById('view').replaceChildren(el);
+  window.scrollTo(0, 0);
+  const cleanup = VIEWS[view](el, ctx);
+  active = { name: view, cleanup };
+}
+
+// ---- Тема ----
+document.getElementById('theme-btn').addEventListener('click', () => {
+  const order = ['auto', 'light', 'dark'];
+  const cur = store.get().settings.theme;
+  const nextTheme = order[(order.indexOf(cur) + 1) % order.length];
+  store.update((s) => { s.settings.theme = nextTheme; });
+  applyTheme();
+  toast(nextTheme === 'auto' ? 'Тема: как в системе' : nextTheme === 'light' ? 'Тема: светлая' : 'Тема: тёмная');
+});
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', applyTheme);
+
+// ---- Уведомления о начале блока (пока приложение открыто) ----
+let lastNotifiedKey = null;
+function checkNotify() {
+  const s = store.get().settings;
+  if (!s.notify || !ctx.schedule || !('Notification' in window) || Notification.permission !== 'granted') return;
+  const now = dushanbeNow();
+  const { current } = ctx.schedule.locate(now.date, now.ms, s.lessonsEnd);
+  if (!current) return;
+  // Уведомляем только в первые 2 минуты блока и один раз
+  const fresh = now.ms - current.startMs < 2 * 60000;
+  const sentKey = 'csca-notified';
+  const sent = (() => { try { return localStorage.getItem(sentKey); } catch { return null; } })();
+  if (!fresh || lastNotifiedKey === current.key || sent === current.key) return;
+  lastNotifiedKey = current.key;
+  try { localStorage.setItem(sentKey, current.key); } catch { /* ignore */ }
+  const title = `Начинается: ${current.task}`;
+  const body = `До ${new Date(current.endMs).toLocaleTimeString('ru-RU', { timeZone: 'Asia/Dushanbe', hour: '2-digit', minute: '2-digit' })}`;
+  if (navigator.serviceWorker?.controller) {
+    navigator.serviceWorker.ready.then((reg) => reg.showNotification(title, { body, icon: 'icons/icon-192.png', tag: current.key }));
+  } else {
+    new Notification(title, { body, icon: 'icons/icon-192.png', tag: current.key });
+  }
+}
+
+// ---- Старт ----
+async function start() {
+  applyTheme();
+  try {
+    await loadData();
+  } catch (e) {
+    document.getElementById('view').innerHTML = `
+      <div class="card pad">
+        <h2>Не удалось загрузить данные</h2>
+        <p>Файл <b>${e.message}</b> не найден. Положите <code>schedule.json</code>, <code>cards.json</code>
+        и папку <code>images/</code> рядом с <code>index.html</code> и откройте приложение через локальный сервер
+        (см. README.md).</p>
+      </div>`;
+    return;
+  }
+  window.addEventListener('hashchange', route);
+  route();
+  setInterval(checkNotify, 20000);
+  checkNotify();
+
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    navigator.serviceWorker.register('sw.js').catch(() => { /* офлайн недоступен, но приложение работает */ });
+  }
+}
+
+start();

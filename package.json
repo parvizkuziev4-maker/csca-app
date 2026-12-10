@@ -1,0 +1,10 @@
+{
+  "name": "csca-prep",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "python3 -m http.server 8080",
+    "check": "node tools/check.mjs",
+    "deploy": "sh scripts/deploy.sh"
+  }
+}

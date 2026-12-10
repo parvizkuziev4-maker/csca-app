@@ -1,0 +1,123 @@
+// Экран «Настройки»: конец доп. уроков (сдвиг расписания), уведомления, тема, сброс, экспорт/импорт.
+import * as store from '../store.js';
+import { DEFAULT_LESSONS_END } from '../schedule.js';
+import { toast, applyTheme } from '../ui.js';
+
+export default function settings(el) {
+  function render() {
+    const s = store.get().settings;
+    const notifSupported = 'Notification' in window;
+    const perm = notifSupported ? Notification.permission : 'unsupported';
+    el.innerHTML = `
+      <section class="card">
+        <h2>Дополнительные уроки</h2>
+        <label class="field">
+          <span>Уроки заканчиваются в</span>
+          <input type="time" id="lessons-end" value="${s.lessonsEnd}" step="300">
+        </label>
+        <p class="muted small">По умолчанию ${DEFAULT_LESSONS_END}. Если уроки кончаются позже или раньше, все блоки после них
+          сдвигаются на ту же разницу. Время подъёма не меняется.</p>
+        ${s.lessonsEnd !== DEFAULT_LESSONS_END ? `<button class="btn wide" data-act="lessons-reset">Вернуть ${DEFAULT_LESSONS_END}</button>` : ''}
+      </section>
+
+      <section class="card">
+        <h2>Уведомления</h2>
+        <label class="switch">
+          <input type="checkbox" id="notify" ${s.notify && perm === 'granted' ? 'checked' : ''} ${notifSupported ? '' : 'disabled'}>
+          <span>Сообщать о начале каждого блока</span>
+        </label>
+        <p class="muted small">
+          ${!notifSupported ? 'Этот браузер не поддерживает уведомления. На iPhone они работают, только если приложение установлено на экран «Домой» (iOS 16.4+).'
+            : perm === 'denied' ? 'Уведомления запрещены в настройках браузера. Разрешите их для этого сайта и включите снова.'
+            : 'Уведомления приходят, пока приложение открыто или свёрнуто (без сервера браузер не может будить закрытое приложение).'}
+        </p>
+        ${s.notify && perm === 'granted' ? '<button class="btn wide" data-act="test-notify">Проверить уведомление</button>' : ''}
+      </section>
+
+      <section class="card">
+        <h2>Тема</h2>
+        <div class="seg">
+          ${[['auto', 'Как в системе'], ['light', 'Светлая'], ['dark', 'Тёмная']].map(([v, l]) =>
+            `<button class="${s.theme === v ? 'on' : ''}" data-theme="${v}">${l}</button>`).join('')}
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Прогресс</h2>
+        <div class="btn-col">
+          <button class="btn wide" data-act="export">⬇ Экспорт прогресса (JSON)</button>
+          <label class="btn wide file-btn">⬆ Импорт прогресса<input type="file" id="import" accept="application/json,.json" hidden></label>
+          <button class="btn danger wide" data-act="reset">Сбросить прогресс</button>
+        </div>
+        <p class="muted small">Прогресс хранится только на этом устройстве (localStorage). Чтобы перенести его на телефон —
+          сделайте экспорт здесь и импорт там.</p>
+      </section>`;
+  }
+
+  el.addEventListener('change', async (e) => {
+    if (e.target.id === 'lessons-end' && e.target.value) {
+      store.update((s) => { s.settings.lessonsEnd = e.target.value; });
+      toast(`Уроки до ${e.target.value}: расписание сдвинуто`);
+      render();
+    }
+    if (e.target.id === 'notify') {
+      if (e.target.checked) {
+        const p = await Notification.requestPermission();
+        store.update((s) => { s.settings.notify = p === 'granted'; });
+        toast(p === 'granted' ? 'Уведомления включены' : 'Браузер не разрешил уведомления');
+      } else {
+        store.update((s) => { s.settings.notify = false; });
+      }
+      render();
+    }
+    if (e.target.id === 'import' && e.target.files[0]) {
+      try {
+        store.importJson(await e.target.files[0].text());
+        toast('Прогресс загружен');
+        location.reload();
+      } catch (err) {
+        toast('Ошибка: ' + err.message);
+      }
+    }
+  });
+
+  el.addEventListener('click', (e) => {
+    const t = e.target.closest('button');
+    if (!t) return;
+    if (t.dataset.theme) {
+      store.update((s) => { s.settings.theme = t.dataset.theme; });
+      applyTheme();
+      render();
+    }
+    switch (t.dataset.act) {
+      case 'lessons-reset':
+        store.update((s) => { s.settings.lessonsEnd = DEFAULT_LESSONS_END; });
+        render();
+        break;
+      case 'test-notify':
+        navigator.serviceWorker?.ready
+          .then((reg) => reg.showNotification('CSCA: проверка', { body: 'Уведомления работают', icon: 'icons/icon-192.png' }))
+          .catch(() => new Notification('CSCA: проверка', { body: 'Уведомления работают' }));
+        break;
+      case 'export': {
+        const blob = new Blob([store.exportJson()], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `csca-progress-${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+        break;
+      }
+      case 'reset':
+        if (confirm('Удалить весь прогресс: отметки блоков, темы, карточки, стопку ошибок и результаты экзаменов?')) {
+          store.reset();
+          toast('Прогресс сброшен');
+          render();
+        }
+        break;
+    }
+  });
+
+  render();
+}
+
