@@ -4,6 +4,7 @@ import * as store from './store.js';
 import { makeSchedule } from './schedule.js';
 import { dushanbeNow } from './time.js';
 import { toast, applyTheme } from './ui.js';
+import { APP_VERSION } from './version.js';
 import today from './views/today.js';
 import topics from './views/topics.js';
 import cards from './views/cards.js';
@@ -24,7 +25,8 @@ let scheduleText = '';
 
 async function loadData() {
   const [sch, crd] = await Promise.all([
-    fetch('schedule.json').then((r) => { if (!r.ok) throw new Error('schedule.json'); return r.json(); }),
+    // ?t=… и no-store — чтобы ни браузер, ни кэш GitHub не подсунули старое расписание
+    fetch(`schedule.json?t=${Date.now()}`, { cache: 'no-store' }).then((r) => { if (!r.ok) throw new Error('schedule.json'); return r.json(); }),
     fetch('cards.json').then((r) => { if (!r.ok) throw new Error('cards.json'); return r.json(); }),
   ]);
   scheduleText = JSON.stringify(sch);
@@ -90,8 +92,33 @@ function checkNotify() {
 }
 
 // ---- Старт ----
+// Старый service worker (до этой версии) отдаёт всё из своего кэша, и расписание не обновляется.
+// Спрашиваем у него версию; если ответ не совпадает с версией кода — снимаем его и перезагружаемся (один раз за сеанс).
+async function replaceStaleWorker() {
+  const sw = navigator.serviceWorker;
+  if (!sw?.controller || !navigator.onLine) return false;
+  const version = await new Promise((resolve) => {
+    const ch = new MessageChannel();
+    ch.port1.onmessage = (e) => resolve(e.data);
+    setTimeout(() => resolve(null), 1500);
+    sw.controller.postMessage('version', [ch.port2]);
+  });
+  if (version === APP_VERSION) return false;
+  if (sessionStorage.getItem('csca-sw-fixed') === APP_VERSION) return false;
+  sessionStorage.setItem('csca-sw-fixed', APP_VERSION);
+  for (const r of await sw.getRegistrations()) await r.unregister();
+  // Код и данные из кэша — удалить; картинки остаются, новый service worker заберёт их без скачивания
+  for (const key of await caches.keys()) {
+    const cache = await caches.open(key);
+    for (const req of await cache.keys()) if (!/\/images\//.test(req.url)) await cache.delete(req);
+  }
+  location.reload();
+  return true;
+}
+
 async function start() {
   applyTheme();
+  try { if (await replaceStaleWorker()) return; } catch { /* не страшно */ }
   try {
     await loadData();
   } catch (e) {

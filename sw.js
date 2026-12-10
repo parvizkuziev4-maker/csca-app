@@ -1,5 +1,5 @@
 // Service worker: кэширует приложение, данные и все картинки карточек, чтобы всё работало без интернета.
-const VERSION = 'csca-20261210-2330'; // при публикации (npm run deploy) номер ставится автоматически
+const VERSION = 'csca-20261210-2337'; // при публикации (npm run deploy) номер ставится автоматически
 
 const SHELL = [
   './',
@@ -56,6 +56,11 @@ self.addEventListener('activate', (event) => {
   })());
 });
 
+// Приложение спрашивает версию, чтобы понять, не устарел ли service worker
+self.addEventListener('message', (event) => {
+  if (event.data === 'version' && event.ports[0]) event.ports[0].postMessage(VERSION);
+});
+
 function fresh(url) { return new Request(url, { cache: 'reload' }); }
 
 async function imageUrls(cache) {
@@ -89,7 +94,7 @@ self.addEventListener('fetch', (event) => {
         fetch(req, { cache: 'no-cache' }),
         new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 4000)),
       ]);
-      if (res.ok) cache.put(req, res.clone());
+      if (res.ok) cache.put(req.url.split('?')[0], res.clone());
       return res;
     } catch {
       const cached = await cache.match(req, { ignoreSearch: true });

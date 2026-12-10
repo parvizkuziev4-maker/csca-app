@@ -3,8 +3,9 @@ import * as store from '../store.js';
 import { DEFAULT_LESSONS_END } from '../schedule.js';
 import { toast, applyTheme } from '../ui.js';
 import { APP_VERSION } from '../version.js';
+import { plural } from '../time.js';
 
-export default function settings(el) {
+export default function settings(el, ctx) {
   function render() {
     const s = store.get().settings;
     const notifSupported = 'Notification' in window;
@@ -56,7 +57,7 @@ export default function settings(el) {
 
       <section class="card">
         <h2>Обновление</h2>
-        <p class="muted small">Версия: <b>${APP_VERSION}</b>. Если на телефоне видно старое расписание — нажмите кнопку.
+        <p class="muted small">Версия: <b>${APP_VERSION}</b>. Расписание: <b>${scheduleInfo(ctx)}</b>. Если на телефоне видно старое расписание — нажмите кнопку.
           Приложение заново скачает все файлы. Прогресс и отметки не удаляются.</p>
         <button class="btn wide" data-act="update">🔄 Обновить приложение</button>
       </section>`;
@@ -139,3 +140,10 @@ export default function settings(el) {
   render();
 }
 
+// Короткая «подпись» расписания, чтобы на телефоне было видно, какое загружено
+function scheduleInfo(ctx) {
+  const days = ctx?.schedule?.days || [];
+  const blocks = days.reduce((n, d) => n + d.blocks.length, 0);
+  const d2 = days[1];
+  return `${blocks} ${plural(blocks, 'блок', 'блока', 'блоков')}${d2 ? `, подъём ${d2.date.slice(8, 10)}.${d2.date.slice(5, 7)} в ${d2.blocks[0].start}` : ''}`;
+}
