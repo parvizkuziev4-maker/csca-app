@@ -8,6 +8,7 @@ const r = (x) => `√<span class="ov">${x}</span>`;
 
 const SECTIONS = [
   {
+    id: 'sets',
     title: 'Множества',
     items: [
       ['Принадлежность и подмножество', 'x ∈ A — x элемент A;  A ⊆ B — каждый элемент A лежит в B;  ∅ ⊆ A для любого A'],
@@ -21,6 +22,7 @@ const SECTIONS = [
     ],
   },
   {
+    id: 'ineq',
     title: 'Неравенства',
     items: [
       ['Квадратное ax² + bx + c > 0, a > 0, корни x<sub>1</sub> < x<sub>2</sub>', '> 0: x < x<sub>1</sub> или x > x<sub>2</sub>;  < 0: x<sub>1</sub> < x < x<sub>2</sub>;  если D < 0 — выражение > 0 при всех x'],
@@ -33,6 +35,7 @@ const SECTIONS = [
     ],
   },
   {
+    id: 'func',
     title: 'Функции',
     items: [
       ['Область определения', r('f') + ': f ≥ 0;  ' + f('1', 'g') + ': g ≠ 0;  log<sub>a</sub>f: f > 0;  tg x: x ≠ ' + f('π', '2') + ' + πk'],
@@ -48,6 +51,7 @@ const SECTIONS = [
     ],
   },
   {
+    id: 'explog',
     title: 'Степени и логарифмы',
     items: [
       ['Свойства степеней', 'a<sup>m</sup>·a<sup>n</sup> = a<sup>m+n</sup>;  ' + f('a<sup>m</sup>', 'a<sup>n</sup>') + ' = a<sup>m−n</sup>;  (a<sup>m</sup>)<sup>n</sup> = a<sup>mn</sup>;  (ab)<sup>n</sup> = a<sup>n</sup>b<sup>n</sup>'],
@@ -62,6 +66,7 @@ const SECTIONS = [
     ],
   },
   {
+    id: 'trig',
     title: 'Тригонометрия',
     table: {
       head: ['α', '0', 'π/6 (30°)', 'π/4 (45°)', 'π/3 (60°)', 'π/2 (90°)', 'π (180°)', '3π/2 (270°)'],
@@ -96,6 +101,7 @@ const SECTIONS = [
     ],
   },
   {
+    id: 'seq',
     title: 'Прогрессии',
     items: [
       ['Арифметическая', 'a<sub>n</sub> = a<sub>1</sub> + (n − 1)d;  S<sub>n</sub> = ' + f('(a<sub>1</sub> + a<sub>n</sub>)·n', '2') + ' = ' + f('(2a<sub>1</sub> + (n − 1)d)·n', '2')],
@@ -108,6 +114,7 @@ const SECTIONS = [
     ],
   },
   {
+    id: 'deriv',
     title: 'Производные',
     items: [
       ['Таблица', "C′ = 0;  (x<sup>n</sup>)′ = nx<sup>n−1</sup>;  (" + r('x') + ")′ = " + f('1', '2' + r('x')) + ";  (e<sup>x</sup>)′ = e<sup>x</sup>;  (a<sup>x</sup>)′ = a<sup>x</sup>ln a"],
@@ -122,6 +129,7 @@ const SECTIONS = [
     ],
   },
   {
+    id: 'lines',
     title: 'Прямые и окружности',
     items: [
       ['Наклон и угол', 'k = ' + f('y<sub>2</sub> − y<sub>1</sub>', 'x<sub>2</sub> − x<sub>1</sub>') + ' = tg α;  y − y<sub>0</sub> = k(x − x<sub>0</sub>);  для Ax + By + C = 0: k = −' + f('A', 'B')],
@@ -137,6 +145,7 @@ const SECTIONS = [
     ],
   },
   {
+    id: 'conics',
     title: 'Эллипс, гипербола, парабола',
     items: [
       ['Эллипс', f('x²', 'a²') + ' + ' + f('y²', 'b²') + ' = 1,  a > b > 0;  c² = a² − b²'],
@@ -151,6 +160,7 @@ const SECTIONS = [
     ],
   },
   {
+    id: 'vect',
     title: 'Векторы',
     items: [
       ['Сложение и вычитание', 'a ± b = (x<sub>1</sub> ± x<sub>2</sub>; y<sub>1</sub> ± y<sub>2</sub>);  λa = (λx; λy);  AB = (x<sub>B</sub> − x<sub>A</sub>; y<sub>B</sub> − y<sub>A</sub>)'],
@@ -164,6 +174,7 @@ const SECTIONS = [
     ],
   },
   {
+    id: 'complex',
     title: 'Комплексные числа',
     items: [
       ['Вид', 'z = a + bi,  i² = −1;  Re z = a,  Im z = b'],
@@ -178,6 +189,7 @@ const SECTIONS = [
     ],
   },
   {
+    id: 'solid',
     title: 'Объёмные фигуры',
     items: [
       ['Куб и прямоугольный параллелепипед', 'V = a³;  V = abc;  S = 2(ab + bc + ac);  диагональ d² = a² + b² + c²'],
@@ -194,6 +206,7 @@ const SECTIONS = [
     ],
   },
   {
+    id: 'prob',
     title: 'Вероятность и статистика',
     items: [
       ['Классическая вероятность', 'P(A) = ' + f('m', 'n') + ',  m — благоприятные исходы, n — все;  0 ≤ P(A) ≤ 1'],
@@ -219,9 +232,8 @@ function itemHtml([name, formula]) {
 }
 
 export default function cheatsheet(el, ctx, params = {}) {
-  // #cheatsheet?topic=conics — раскрыть раздел этой темы (разделы идут в том же порядке и с теми же названиями, что темы)
-  const topicName = (ctx?.schedule?.data?.topics || []).find((t) => t.id === params.topic)?.name;
-  const target = topicName ? SECTIONS.findIndex((s) => s.title === topicName) : -1;
+  // #cheatsheet?topic=conics — раскрыть раздел этой темы (id разделов = id тем из schedule.json)
+  const target = params.topic ? SECTIONS.findIndex((s) => s.id === params.topic) : -1;
   const openIdx = target === -1 ? 0 : target;
   el.innerHTML = `
     <input class="search" type="search" id="cs-search" placeholder="Поиск: синус, эллипс, логарифм…" aria-label="Поиск по формулам">

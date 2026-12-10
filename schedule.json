@@ -39,7 +39,7 @@
     {
      "start": "08:00",
      "end": "09:00",
-     "task": "Новая тема: множества (∈, ⊆, ∪, ∩, дополнение, интервалы)",
+     "task": "Новая тема: Sets — множества (element, subset, union, intersection, complement)",
      "type": "topic"
     },
     {
@@ -178,7 +178,7 @@
     {
      "start": "08:00",
      "end": "09:00",
-     "task": "Новая тема: чётность функции, обратная функция",
+     "task": "Новая тема: Odd/even function, inverse function — чётность, обратная функция",
      "type": "topic"
     },
     {
@@ -341,7 +341,7 @@
     {
      "start": "10:30",
      "end": "11:30",
-     "task": "Новая тема: комплексные числа (i² = −1, умножение, деление через сопряжённое, модуль)",
+     "task": "Новая тема: Complex numbers — комплексные числа (conjugate, modulus)",
      "type": "topic"
     },
     {
@@ -607,7 +607,7 @@
     {
      "start": "08:00",
      "end": "09:00",
-     "task": "Новая тема: векторы (сложение, скалярное произведение, середина отрезка)",
+     "task": "Новая тема: Vectors — векторы (dot product, midpoint, collinear)",
      "type": "topic"
     },
     {
@@ -752,7 +752,7 @@
     {
      "start": "08:00",
      "end": "09:00",
-     "task": "Новая тема: эллипс, гипербола, парабола (a, b, c, фокусы, директриса, e)",
+     "task": "Новая тема: Ellipse, hyperbola, parabola — эллипс, гипербола, парабола (foci, directrix, eccentricity)",
      "type": "topic"
     },
     {
@@ -897,7 +897,7 @@
     {
      "start": "08:00",
      "end": "09:00",
-     "task": "Новая тема: статистика: среднее, дисперсия, нормальное распределение",
+     "task": "Новая тема: Statistics — статистика (mean, variance, normal distribution)",
      "type": "topic"
     },
     {
@@ -1042,7 +1042,7 @@
     {
      "start": "08:00",
      "end": "09:00",
-     "task": "Новая тема: объёмные фигуры и координаты в пространстве",
+     "task": "Новая тема: Solid geometry — объёмные фигуры (volume, surface area, 3D coordinates)",
      "type": "topic"
     },
     {
@@ -1293,134 +1293,136 @@
  "topics": [
   {
    "id": "sets",
-   "name": "Множества",
+   "name": "Sets — Множества",
    "sub": [
-    "∈ и ⊆",
-    "∪ и ∩",
-    "дополнение",
-    "интервалы на прямой"
+    "element ∈, subset ⊆ — элемент, подмножество",
+    "union ∪, intersection ∩ — объединение, пересечение",
+    "complement ∁ — дополнение",
+    "interval notation — интервалы"
    ]
   },
   {
    "id": "ineq",
-   "name": "Неравенства",
+   "name": "Inequalities — Неравенства",
    "sub": [
-    "квадратные (метод интервалов)",
-    "дробные",
-    "показательные и логарифмические"
+    "quadratic inequality — квадратные",
+    "rational inequality — дробные",
+    "exponential / logarithmic inequality — показательные, логарифмические"
    ]
   },
   {
    "id": "func",
-   "name": "Функции",
+   "name": "Functions — Функции",
    "sub": [
-    "область определения",
-    "область значений",
-    "возрастание/убывание",
-    "чётность",
-    "обратная функция"
+    "domain — область определения",
+    "range — область значений",
+    "increasing / decreasing — возрастание, убывание",
+    "odd / even function — нечётная, чётная",
+    "inverse function — обратная функция"
    ]
   },
   {
    "id": "explog",
-   "name": "Степени и логарифмы",
+   "name": "Exponents & Logarithms — Степени и логарифмы",
    "sub": [
-    "свойства степеней",
-    "показательная функция",
-    "свойства логарифмов",
-    "логарифмическая функция"
+    "laws of exponents — свойства степеней",
+    "exponential function — показательная функция",
+    "logarithm rules — свойства логарифмов",
+    "logarithmic function — логарифмическая функция"
    ]
   },
   {
    "id": "trig",
-   "name": "Тригонометрия",
+   "name": "Trigonometry — Тригонометрия",
    "sub": [
-    "таблица значений",
-    "формулы приведения",
-    "двойной угол и половинный угол",
-    "формулы суммы",
-    "период и графики"
+    "values table — таблица значений",
+    "reduction formulas — формулы приведения",
+    "double / half angle — двойной и половинный угол",
+    "sum formulas — формулы суммы",
+    "minimum positive period, graphs — период, графики"
    ]
   },
   {
    "id": "seq",
-   "name": "Прогрессии",
+   "name": "Sequences — Прогрессии",
    "sub": [
-    "арифметическая: aₙ и Sₙ",
-    "геометрическая: aₙ и Sₙ",
-    "рекуррентные формулы",
+    "arithmetic: aₙ, Sₙ, common difference d",
+    "geometric: aₙ, Sₙ, common ratio q",
+    "recursive formula — рекуррентная формула",
     "Sₙ → aₙ"
    ]
   },
   {
    "id": "deriv",
-   "name": "Производные",
+   "name": "Derivatives — Производные",
    "sub": [
-    "правила",
-    "касательная",
-    "возрастание/убывание",
-    "максимум и минимум"
+    "rules — правила",
+    "tangent line — касательная",
+    "monotonicity — возрастание, убывание",
+    "maximum / minimum — максимум, минимум"
    ]
   },
   {
    "id": "lines",
-   "name": "Прямые и окружности",
+   "name": "Lines & Circles — Прямые и окружности",
    "sub": [
-    "наклон и угол",
-    "параллельные и перпендикулярные",
-    "пересечение прямых",
-    "расстояние между точками",
-    "уравнение окружности"
+    "slope, angle of inclination — наклон, угол",
+    "parallel / perpendicular — параллельные, перпендикулярные",
+    "intersection point — точка пересечения",
+    "distance between points — расстояние",
+    "equation of a circle, center, radius — уравнение окружности"
    ]
   },
   {
    "id": "conics",
-   "name": "Эллипс, гипербола, парабола",
+   "name": "Ellipse, Hyperbola, Parabola — Кривые",
    "sub": [
-    "a, b, c",
-    "фокусы",
-    "директриса параболы",
-    "эксцентриситет"
+    "major / minor axis, a, b, c — оси",
+    "foci — фокусы",
+    "directrix — директриса",
+    "eccentricity e — эксцентриситет",
+    "asymptote — асимптота"
    ]
   },
   {
    "id": "vect",
-   "name": "Векторы",
+   "name": "Vectors — Векторы",
    "sub": [
-    "сложение и вычитание",
-    "скалярное произведение",
-    "середина отрезка",
-    "коллинеарность"
+    "addition / subtraction — сложение, вычитание",
+    "dot product — скалярное произведение",
+    "midpoint — середина отрезка",
+    "collinear — на одной прямой"
    ]
   },
   {
    "id": "complex",
-   "name": "Комплексные числа",
+   "name": "Complex numbers — Комплексные числа",
    "sub": [
-    "i² = −1",
-    "умножение",
-    "деление через сопряжённое",
-    "модуль",
-    "корни z³ = 1"
+    "i² = −1, real / imaginary part",
+    "multiplication — умножение",
+    "conjugate, division — сопряжённое, деление",
+    "modulus |z| — модуль",
+    "roots of z³ = 1"
    ]
   },
   {
    "id": "solid",
-   "name": "Объёмные фигуры",
+   "name": "Solid geometry — Объёмные фигуры",
    "sub": [
-    "куб, призма, цилиндр",
-    "конус, пирамида, шар",
-    "координаты в пространстве"
+    "cube, prism, cylinder — куб, призма, цилиндр",
+    "cone, pyramid, sphere — конус, пирамида, шар",
+    "volume, surface area — объём, площадь поверхности",
+    "3D coordinates — координаты в пространстве"
    ]
   },
   {
    "id": "prob",
-   "name": "Вероятность и статистика",
+   "name": "Probability & Statistics — Вероятность и статистика",
    "sub": [
-    "классическая вероятность",
-    "обратное событие",
-    "среднее и дисперсия",
-    "нормальное распределение"
+    "classical probability — классическая вероятность",
+    "complementary event — обратное событие",
+    "mean, variance — среднее, дисперсия",
+    "normal distribution — нормальное распределение"
    ]
   }
  ]

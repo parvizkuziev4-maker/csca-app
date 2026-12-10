@@ -19,14 +19,14 @@ export function examCode(text) {
 
 // Темы по ключевым словам (порядок важен: первое совпадение побеждает)
 const TOPIC_WORDS = [
-  [/функции и неравенства/i, ['func', 'ineq']],
-  [/множеств/i, ['sets']],
-  [/чётност|четност|обратн\S* функци/i, ['func']],
-  [/комплексн/i, ['complex']],
-  [/вектор/i, ['vect']],
-  [/эллипс|гипербол|парабол|кривые/i, ['conics']],
-  [/статистик|дисперси|вероятност/i, ['prob']],
-  [/объёмн|объемн/i, ['solid']],
+  [/функции и неравенства|functions (and|&) inequalities/i, ['func', 'ineq']],
+  [/множеств|\bsets?\b/i, ['sets']],
+  [/чётност|четност|обратн\S* функци|odd\s*\/\s*even|inverse function/i, ['func']],
+  [/комплексн|complex number/i, ['complex']],
+  [/вектор|vector/i, ['vect']],
+  [/эллипс|гипербол|парабол|кривые|ellipse|hyperbola|parabola|conic/i, ['conics']],
+  [/статистик|дисперси|вероятност|statistic|variance|probability/i, ['prob']],
+  [/объёмн|объемн|solid geometry/i, ['solid']],
 ];
 
 export function topicsFor(text) {
