@@ -1,7 +1,7 @@
 // Проверка данных и логики расписания. Запуск из папки csca-app:
 //   node tools/check.mjs
 // Проверяет: все картинки на месте и читаются, ответы A–D из cards.json,
-// нет пересечений, 5 намазов в день, текущий блок в 12:25, 15:25, 23:00 и 00:30, сдвиг после уроков.
+// нет пересечений, намазы в каждом дне (меньше 5 — предупреждение), текущий блок в 12:25, 15:25, 23:00 и 00:30, сдвиг после уроков.
 import { readFileSync, existsSync, statSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -70,12 +70,11 @@ const keys = allBlocks.map((b) => b.key);
 ok(new Set(keys).size === keys.length, `ключи блоков уникальны (${keys.length})`);
 
 // Намазы: 5 в каждый день, тип life, не учебные
-for (const d of data.days) {
-  const pr = sch.blocksFor(d.date, '17:00').filter((b) => b.prayer);
-  if (pr.length !== 5) ok(false, `${d.date}: намазов ${pr.length} (ожидается 5)`);
-}
-ok(data.days.every((d) => sch.blocksFor(d.date, '17:00').filter((b) => b.prayer).length === 5),
-  `в каждом из ${data.days.length} дней по 5 намазов`);
+// Меньше 5 — не ошибка (например, поздний подъём без Фаджра), только предупреждение
+const prayerCounts = data.days.map((d) => [d.date, sch.blocksFor(d.date, '17:00').filter((b) => b.prayer).length]);
+for (const [date, n] of prayerCounts) if (n !== 5) console.log(`⚠️  ${date}: намазов ${n} из 5`);
+ok(prayerCounts.every(([, n]) => n >= 1 && n <= 5),
+  `намазы есть в каждом из ${data.days.length} дней (по 5: ${prayerCounts.filter(([, n]) => n === 5).length})`);
 
 // Текущий блок в 12:25 и 15:25 (намазы Зухр и Аср)
 for (const day of data.days.slice(0, 3)) {

@@ -78,6 +78,10 @@ export function linkFor(block, day) {
       ? { href: `#cards?filter=mistakes&exam=${de}`, label: 'Стопка ошибок этого экзамена' }
       : { href: '#cards?filter=mistakes', label: 'Стопка ошибок' };
   }
+  // 4б. Разбор: <экзамен> (после «Повтора на время») → стопка ошибок этого экзамена
+  if (/^Разбор/i.test(t) && exam) {
+    return { href: `#cards?filter=mistakes&exam=${exam}`, label: 'Стопка ошибок этого экзамена' };
+  }
   // 5. Стопка ошибок / повтор карточек → вся стопка ошибок
   if (/Стопка ошибок|повтор карточек/i.test(t)) {
     return { href: '#cards?filter=mistakes', label: 'Стопка ошибок, все экзамены' };
