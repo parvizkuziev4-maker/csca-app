@@ -584,3 +584,141 @@ details.flash { animation: flash 1.6s ease-out 1; }
 /* ---------- Прогресс ---------- */
 .pg-text { width: 100%; margin-top: 10px; padding: 10px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface-2);
   color: var(--text); font: 13px/1.4 ui-monospace, Menlo, monospace; resize: vertical; }
+
+/* ======================================================================
+   Liquid Glass и анимации (только внешний вид)
+   Анимируются только transform и opacity. «Уменьшить движение» — всё выключено (в конце файла).
+   ====================================================================== */
+:root {
+  --radius: 18px;
+  --tabbar-h: 88px;   /* высота меню 64 + отступ 12 + запас: под это место у контента отступ снизу */
+  --shadow: 0 1px 2px rgba(10, 40, 50, .05), 0 6px 20px rgba(10, 40, 50, .07);
+  --glass-bg: rgba(255, 255, 255, .62);
+  --glass-solid: rgba(255, 255, 255, .97);
+  --glass-edge: rgba(255, 255, 255, .75);
+  --glass-line: rgba(11, 79, 99, .10);
+  --glass-shadow: 0 12px 32px rgba(10, 40, 50, .18), 0 2px 8px rgba(10, 40, 50, .10);
+  --pill-bg: rgba(11, 79, 99, .12);
+  --ease-spring: cubic-bezier(.34, 1.45, .64, 1);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --glass-bg: rgba(18, 38, 46, .58);
+    --glass-solid: rgba(18, 38, 46, .97);
+    --glass-edge: rgba(255, 255, 255, .16);
+    --glass-line: rgba(255, 255, 255, .10);
+    --glass-shadow: 0 12px 32px rgba(0, 0, 0, .45), 0 2px 8px rgba(0, 0, 0, .30);
+    --pill-bg: rgba(95, 192, 214, .18);
+    --shadow: none;
+  }
+}
+:root[data-theme="dark"] {
+  --glass-bg: rgba(18, 38, 46, .58);
+  --glass-solid: rgba(18, 38, 46, .97);
+  --glass-edge: rgba(255, 255, 255, .16);
+  --glass-line: rgba(255, 255, 255, .10);
+  --glass-shadow: 0 12px 32px rgba(0, 0, 0, .45), 0 2px 8px rgba(0, 0, 0, .30);
+  --pill-bg: rgba(95, 192, 214, .18);
+  --shadow: none;
+}
+
+/* ---------- Нижнее меню: стеклянная капсула над контентом ---------- */
+.tabbar {
+  left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom));
+  height: 64px; padding: 0 6px;
+  border-radius: 28px;
+  background: var(--glass-solid);        /* запасной фон без backdrop-filter — текст всегда читается */
+  border: 1px solid var(--glass-line);
+  box-shadow: inset 0 1px 0 var(--glass-edge), var(--glass-shadow);
+  overflow: hidden;
+}
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  .tabbar {
+    background: var(--glass-bg);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    backdrop-filter: blur(20px) saturate(180%);
+  }
+}
+.tabbar a { position: relative; z-index: 1; transition: color .25s; }
+.tabbar a .ti { transition: transform .25s var(--ease-spring); }
+.tabbar a.active .ti { transform: translateY(-1px) scale(1.08); }
+/* «Пилюля» под активной вкладкой: переезжает с лёгкой пружиной */
+.tab-pill {
+  position: absolute; z-index: 0; top: 6px; bottom: 6px; left: 6px;
+  width: calc((100% - 12px) / 6);
+  border-radius: 22px; background: var(--pill-bg);
+  box-shadow: inset 0 1px 0 var(--glass-edge);
+  transform: translateX(calc(var(--tab, 0) * 100%));
+  transition: transform .3s var(--ease-spring);
+  will-change: transform;
+}
+@media (min-width: 900px) {
+  .tabbar { max-width: 560px; margin: 0 auto; border: 1px solid var(--glass-line); border-radius: 28px; }
+}
+
+/* Отступ снизу у контента и у всплывающих элементов — меню ничего не закрывает */
+main { padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 16px); }
+.toast { bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 4px); }
+.sticky-actions { bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom)); }
+
+/* Верхняя панель тоже стеклянная */
+.topbar {
+  background: color-mix(in srgb, var(--bg) 72%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+}
+.topbar h1 { font: 800 1.6rem/1.15 Manrope, Inter, system-ui, sans-serif; letter-spacing: -.01em; }
+
+/* ---------- Общий вид ---------- */
+.card { border-radius: var(--radius); }
+.pl-day, .pl-mini { border-radius: 18px; }
+.btn, .pl-nav button, .pl-doneb, .pl-testb { border-radius: 14px; }
+.btn.small { min-height: 44px; }
+.pill { min-height: 44px; }
+.link { min-height: 44px; }
+h2 { font-size: 1.2rem; }
+.section-h { font-size: 1.15rem; }
+
+/* ---------- Анимации ---------- */
+@keyframes view-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.view-enter { animation: view-in .2s ease-out; }
+
+/* Нажатие: лёгкое сжатие */
+.btn, .ans, .pl-nav button, .pl-opts button, .pl-sq button, .pl-doneb, .pl-testb, .pl-vid a, .icon-btn, .seg button, .pill, .check,
+.qgrid button, .onb-btn, .onb-skip, .more-item, .qz-imgbtn, .tabbar a {
+  transition: transform .15s ease-out, opacity .15s;
+}
+.btn:active:not(:disabled), .ans:active:not(:disabled), .pl-nav button:active:not(:disabled), .pl-opts button:active:not(:disabled),
+.pl-sq button:active, .pl-doneb:active, .pl-testb:active, .pl-vid a:active, .icon-btn:active, .seg button:active, .pill:active,
+.check:active, .qgrid button:active, .onb-btn:active, .onb-skip:active, .more-item:active, .tabbar a:active {
+  transform: scale(.97);
+}
+.pl-mini:active { transform: scale(.97); }
+.pl-mini { transition: transform .15s ease-out; }
+
+/* Тест: верный — «подпрыгивает», неверный — покачивание */
+@keyframes ans-pop { 0% { transform: scale(1); } 45% { transform: scale(1.12) translateY(-3px); } 100% { transform: scale(1); } }
+@keyframes ans-shake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-6px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(3px); } }
+@keyframes fade-up { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.qz-answers.just .ans.right { animation: ans-pop .3s var(--ease-spring); }
+.qz-answers.just .ans.wrong { animation: ans-shake .3s ease-in-out; }
+.qz-answers.just ~ .verdict { animation: fade-up .2s ease-out; }
+/* Полоска прогресса теста растёт плавно (transform вместо width) */
+.qz-bar > div { width: 100%; transform-origin: left center; transition: transform .3s ease-out; }
+
+/* Результат теста */
+.qz-result { animation: fade-up .25s ease-out; }
+.score-n { font-variant-numeric: tabular-nums; }
+.fx-confetti { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 150; }
+
+/* План: квадратики дней появляются по очереди */
+@keyframes sq-in { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: none; } }
+.pl-anim .pl-sq button { animation: sq-in .22s var(--ease-spring) both; animation-delay: calc(var(--d, 0) * 12ms); }
+
+/* Инструкция: слайд появляется мягко */
+.onb-body { animation: fade-up .25s ease-out; }
+
+/* ---------- «Уменьшить движение»: никаких анимаций ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}

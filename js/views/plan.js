@@ -23,11 +23,12 @@ export default function plan(el) {
   const left = Math.max(0, dayNumber(EXAM_DATE) - dayNumber(todayS));
   let data = null; // quiz.json — для тестов по темам (грузится в фоне)
 
+  let animateIn = true; // квадратики дней появляются по очереди только при открытии экрана
   function render() {
     const done = doneDays();
     const nDone = D.filter((x) => done[x.d]).length;
     el.innerHTML = `
-      <div class="plan">
+      <div class="plan${animateIn ? ' pl-anim' : ''}">
       <header class="pl-top">
         <h2 class="pl-h1">CSCA: 90+ баллов к 23 января</h2>
         <div class="pl-facts">
@@ -38,7 +39,7 @@ export default function plan(el) {
         </div>
         <p class="pl-reg">Регистрация на январский экзамен: с 30 декабря по 5 января (по уведомлению университета USTB). Проверь на <a href="https://www.csca.cn" target="_blank" rel="noopener">csca.cn</a> и запишись в первый же день.</p>
         <div class="pl-strip">${[1, 2, 3, 4, 5].map((w) => `<div class="pl-wk"><span>${w < 5 ? 'Неделя ' + w : 'Финал'}</span><div class="pl-sq">${
-          D.map((x, i) => x.w !== w ? '' : `<button data-i="${i}" class="${done[x.d] ? 'done ' : ''}${i === ti ? 'today ' : ''}${i === cur ? 'cur ' : ''}${x.ex ? 'ex' : ''}" aria-label="${esc(nice(x.d) + ': ' + x.t)}">${parse(x.d).getUTCDate()}</button>`).join('')
+          D.map((x, i) => x.w !== w ? '' : `<button data-i="${i}" style="--d:${i}" class="${done[x.d] ? 'done ' : ''}${i === ti ? 'today ' : ''}${i === cur ? 'cur ' : ''}${x.ex ? 'ex' : ''}" aria-label="${esc(nice(x.d) + ': ' + x.t)}">${parse(x.d).getUTCDate()}</button>`).join('')
         }</div></div>`).join('')}</div>
       </header>
 
@@ -80,6 +81,7 @@ export default function plan(el) {
         ${(() => { const mx = Math.max(...MIX.map((m) => m[1])); return MIX.map((m, i) => `<div class="pl-row"><span>${esc(m[0])}</span><div class="t${i === 0 ? ' big' : ''}" style="width:${(m[1] / mx * 100).toFixed(1)}%"></div><b>${String(m[1]).replace('.', ',')}</b></div>`).join(''); })()}
       </section>
       </div>`;
+    animateIn = false;
   }
 
   function card(done) {

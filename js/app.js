@@ -72,6 +72,14 @@ function route() {
     parts.unshift(back);
   }
   document.getElementById('view').replaceChildren(...parts);
+  // Внешний вид: плавное появление экрана и «пилюля» под активной вкладкой
+  const viewBox = document.getElementById('view');
+  viewBox.classList.remove('view-enter');
+  void viewBox.offsetWidth; // перезапуск анимации
+  viewBox.classList.add('view-enter');
+  const tabs = [...document.querySelectorAll('.tabbar a')];
+  const nav = document.querySelector('.tabbar');
+  nav?.style.setProperty('--tab', String(Math.max(0, tabs.findIndex((a) => a.dataset.tab === tab))));
   window.scrollTo(0, 0);
   const cleanup = VIEWS[view](el, ctx, params);
   active = { name: view, cleanup };

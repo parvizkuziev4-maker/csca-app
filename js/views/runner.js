@@ -6,6 +6,7 @@ import {
   pctOf, passed, grade, quizState, setDayDone, doneDays, sourceOf, answerOf, TEST_SIZE, PASS_PCT, STATUS_RU, topicStatus,
 } from '../quiz.js';
 import { formatDateRu } from '../time.js';
+import { countUp, confetti } from '../fx.js';
 
 const LETTERS = ['A', 'B', 'C', 'D'];
 export const imgSrc = (q) => `quiz/${q.image}`;
@@ -39,6 +40,9 @@ export function startRun(run, data) {
 // Рисует текущий тест в el. onExit(where) — когда тест закрыт.
 export function mountRun(host, data, onExit) {
   let showSteps = false;
+  // Только для анимаций: откуда плавно растёт полоска и был ли тест только что завершён
+  let barFrom = 0;
+  let justFinished = false;
   // Свой контейнер: когда тест закрыт и экран перерисован, старые обработчики не мешают
   const el = document.createElement('div');
   host.replaceChildren(el);
@@ -68,7 +72,7 @@ export function mountRun(host, data, onExit) {
         <div class="qz-title">${esc(r.title)}</div>
         <div class="qz-count"><b>${r.pos + 1}</b> / ${n}</div>
       </div>
-      <div class="bar thin"><div style="width:${Math.round((r.pos / n) * 100)}%"></div></div>
+      <div class="bar thin qz-bar"><div style="transform:scaleX(${barFrom})"></div></div>
       <section class="card qcard qz-card">
         <button class="qz-imgbtn" data-act="zoom" aria-label="Увеличить картинку">
           <img class="qimg" src="${esc(imgSrc(q))}" alt="Вопрос ${esc(sourceOf(q))}" decoding="async">
@@ -95,9 +99,15 @@ export function mountRun(host, data, onExit) {
           <button class="link" data-act="quit">Прервать тест</button>
         </div>
       </section>`;
+    // Полоска прогресса плавно дорастает до нового значения
+    const to = r.pos / n;
+    const bar = el.querySelector('.qz-bar > div');
+    requestAnimationFrame(() => { if (bar) bar.style.transform = `scaleX(${to})`; });
+    barFrom = to;
   }
 
   function finish(r) {
+    justFinished = true;
     r.finished = true;
     const res = scoreRun(r, data);
     r.result = { score: res.score, total: res.total, byTopic: res.byTopic };
@@ -127,7 +137,7 @@ export function mountRun(host, data, onExit) {
     el.innerHTML = `
       <section class="card center qz-result ${r.kind === 'topic' ? { passed: 'pass', almost: 'almost', repeat: 'fail' }[g] : ''}">
         <div class="muted">${esc(r.title)}</div>
-        <div class="score">${score} <span>/ ${total}</span></div>
+        <div class="score"><b class="score-n">${score}</b> <span>/ ${total}</span></div>
         <div class="big-pct">${p}%</div>
         ${r.kind === 'topic' ? `<div class="qz-verdict">${g === 'passed'
           ? `✓ Тема сдана${r.day ? `. День ${esc(formatDateRu(r.day, false))} отмечен сделанным` : ''}`
@@ -156,6 +166,11 @@ export function mountRun(host, data, onExit) {
               ${a && a !== 'skip' ? `твой ответ <b class="bad-t">${a}</b>, ` : 'пропущен, '}верно <b class="ok-t">${answerOf(q)}</b></div>
           </li>`;
         }).join('')}</ul>` : ''}`;
+    if (justFinished) {
+      justFinished = false;
+      countUp(el.querySelector('.score-n'), score, 800);
+      if (r.kind === 'topic' && g === 'passed') confetti(1500);
+    }
   }
 
   el.addEventListener('click', (e) => {
@@ -174,6 +189,7 @@ export function mountRun(host, data, onExit) {
       saveRun(r);
       showSteps = false;
       render();
+      el.querySelector('.qz-answers')?.classList.add('just'); // анимация «верно/неверно» только сразу после ответа
       el.querySelector('.verdict')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
       return;
     }
