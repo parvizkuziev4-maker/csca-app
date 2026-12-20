@@ -41,3 +41,30 @@ const CORE=['Ноя26','Апр26','Янв26'];
 const MIX=[['Тригонометрия',9.5],['Прогрессии',6.9],['Функции',5.5],['Неравенства и множества',5.7],['Прямые',5],['Коники',4],['Координаты',3.3],['Логарифмы и степени',2.8],['Окружности',1.8],['Векторы',1.2],['Комплексные',1],['Вероятность',1]];
 export { D, W, CORE, MIX };
 export const EXAM_DATE = '2027-01-23';
+
+// Видео к урокам (поле v из нового plan.html): дата → [[название, ссылка YouTube], …]
+export const VIDEOS = {
+  '2026-12-21': [["Sets & Set Operations","https://www.youtube.com/watch?v=WP1dc7Q_F6w"],["Distance & Midpoint Formulas","https://www.youtube.com/watch?v=-sLHk0e12gg"]],
+  '2026-12-22': [["Quadratic Inequalities","https://www.youtube.com/watch?v=_gWjLKsFOPE"],["Why flip the inequality sign","https://www.youtube.com/watch?v=VJUXWuL2Rdg"]],
+  '2026-12-23': [["Rational Inequalities","https://www.youtube.com/watch?v=gfnVHwhEe6U"]],
+  '2026-12-24': [["How To Find The Domain of a Function","https://www.youtube.com/watch?v=djT6-YamHaA"]],
+  '2026-12-25': [["Even and Odd Functions","https://www.youtube.com/watch?v=QDnzklAXO6c"],["Introduction to Inverse Functions","https://www.youtube.com/watch?v=TN4ybFiuV3k"],["Inverse of a Rational Function","https://www.youtube.com/watch?v=8RLvI5Ybz6I"]],
+  '2026-12-26': [["Logarithms: change of base, power rule","https://www.youtube.com/watch?v=p7hD9VdXv9U"]],
+  '2026-12-28': [["Unit Circle: Sin Cos Tan, Radians & Degrees","https://www.youtube.com/watch?v=V5ArB_GFGYQ"],["Trig values from a point on the terminal side","https://www.youtube.com/watch?v=-pS0JtGwXec"]],
+  '2026-12-29': [["How to Use Double Angle Formulas","https://www.youtube.com/watch?v=JlhERxgNdtU"]],
+  '2026-12-30': [["Sum and Difference Identities","https://www.youtube.com/watch?v=dWA_l8RFn4Y"],["Sin(90−A), Cos(180+A)… reduction","https://www.youtube.com/watch?v=Cu0yrPf2660"]],
+  '2026-12-31': [["Half Angle Formulas — How to Use","https://www.youtube.com/watch?v=Fo-fWwBiDh8"]],
+  '2027-01-01': [["Amplitude, Period, Phase Shift of Sin & Cos","https://www.youtube.com/watch?v=za09_Y5POCE"]],
+  '2027-01-04': [["Angle of Inclination of a Line","https://www.youtube.com/watch?v=kME3XP_F6vU"]],
+  '2027-01-05': [["Parallel & Perpendicular Lines","https://www.youtube.com/watch?v=QWlDBv7ETKQ"]],
+  '2027-01-06': [["Center and Radius of a Circle","https://www.youtube.com/watch?v=vSw9VAM8hfY"]],
+  '2027-01-07': [["Focus and Directrix of a Parabola","https://www.youtube.com/watch?v=KYgmOTLbuqE"]],
+  '2027-01-08': [["Ellipse: vertices, foci, eccentricity","https://www.youtube.com/watch?v=AjD96MlqtJA"]],
+  '2027-01-09': [["Hyperbolas — Conic Sections","https://www.youtube.com/watch?v=Iu-4-fizlD4"]],
+  '2027-01-11': [["Arithmetic Sequences and Series","https://www.youtube.com/watch?v=XZJdyPkCxuE"]],
+  '2027-01-12': [["Geometric Sequences and Series","https://www.youtube.com/watch?v=zRKZ0-kOUZM"]],
+  '2027-01-13': [["Recursive Formulas For Sequences","https://www.youtube.com/watch?v=IFHZQ6MaG6w"]],
+  '2027-01-14': [["Vector Operations (2D)","https://www.youtube.com/watch?v=EYIxFJXoUvA"]],
+  '2027-01-15': [["Dividing Complex Numbers","https://www.youtube.com/watch?v=vtnOe0eh86A"]],
+  '2027-01-16': [["Probability Without Replacement","https://www.youtube.com/watch?v=qjyQjE9qmsI"]],
+};

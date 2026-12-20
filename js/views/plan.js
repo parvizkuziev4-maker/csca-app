@@ -1,7 +1,7 @@
 // Экран «План»: план по дням до экзамена 23 января (дизайн и данные из plan.html).
 // Отметки дней — в localStorage 'csca-done', как в plan.html. В дни с темами вместо отметки — тест на 30 вопросов.
 import { esc } from '../ui.js';
-import { D, W, CORE, MIX, EXAM_DATE } from '../plan-data.js';
+import { D, W, CORE, MIX, EXAM_DATE, VIDEOS } from '../plan-data.js';
 import { dushanbeNow, dayNumber } from '../time.js';
 import { doneDays, setDayDone, loadQuiz, quizState, topicStatus, STATUS_RU, pctOf } from '../quiz.js';
 
@@ -90,6 +90,8 @@ export default function plan(el) {
       const ks = Object.keys(x.p);
       h += `<div class="pl-box pl-prac"><h3>Практика</h3><p class="core">${CORE.map((k) => `${esc(k)}: ${esc(x.p[k])}`).join('<br>')}</p><p class="rest">Выходные: ${ks.filter((k) => !CORE.includes(k)).map((k) => `${esc(k)} ${esc(x.p[k])}`).join('; ')}</p></div>`;
     }
+    const vids = VIDEOS[x.d];
+    if (vids) h += `<div class="pl-box pl-vid"><h3>Видео (English)</h3>${vids.map((v) => `<a href="${esc(v[1])}" target="_blank" rel="noopener">▶ ${esc(v[0])}</a>`).join('')}</div>`;
     h += '</div>';
     const topics = data?.days[x.d];
     if (topics) {

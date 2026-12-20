@@ -543,3 +543,6 @@ details.flash { animation: flash 1.6s ease-out 1; }
 :root[data-theme="dark"] .ans.right, :root[data-theme="dark"] .ans.wrong { color: #0c1b22; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .ans.right, :root:not([data-theme="light"]) .ans.wrong { color: #0c1b22; } }
 .pl-wk > span { white-space: nowrap; }
+/* Видео к уроку: красные кнопки YouTube */
+.pl-vid a { display: flex; align-items: center; min-height: 44px; margin-bottom: 8px; padding: 10px 14px; border-radius: 10px; background: #cc0000; color: #fff; font-weight: 600; text-decoration: none; overflow-wrap: anywhere; }
+.pl-vid a:active { background: #a30000; }
