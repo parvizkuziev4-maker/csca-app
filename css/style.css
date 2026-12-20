@@ -755,7 +755,9 @@ main { padding-bottom: calc(var(--above-tabbar) + 12px); }
 .sticky-actions { bottom: calc(var(--above-tabbar) - 4px); }
 
 /* Смена дня: контейнер карточки во время анимации */
-.swap-host { position: relative; }
+.swap-host { position: relative; overflow-anchor: none; }
+html.no-anchor { overflow-anchor: none; }
+.swap-pane { display: flow-root; } /* отступы внутри — высота карточки считается точно, страница не дёргается */
 .swap-host.swapping { overflow: hidden; }
 @supports (overflow: clip) { .swap-host.swapping { overflow: clip; overflow-clip-margin: 16px; } } /* тени карточек не обрезаются */
 [hidden] { display: none !important; }

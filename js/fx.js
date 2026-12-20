@@ -70,20 +70,34 @@ export function swapContent(wrap, html, dir = 0) {
   pane.className = 'swap-pane';
   pane.innerHTML = html;
   if (!old || !dir || reducedMotion()) {
+    const y = scrollY;
+    wrap.style.minHeight = '';
     if (old) old.replaceWith(pane); else wrap.replaceChildren(pane);
+    // карточка стала короче — держим высоту, чтобы страница осталась на месте
+    const short = y + innerHeight - document.documentElement.scrollHeight;
+    if (old && short > 0) { wrap.style.minHeight = (wrap.offsetHeight + short) + 'px'; window.scrollTo(0, y); }
     return pane;
   }
   const h0 = wrap.offsetHeight;
-  const oldH = old.offsetHeight;
+  wrap.style.height = h0 + 'px'; // фиксируем до любых изменений — страница не дёрнется
+  wrap.style.minHeight = '';
   // старая карточка остаётся там же, но больше не занимает место
   Object.assign(old.style, { position: 'absolute', top: old.offsetTop + 'px', left: old.offsetLeft + 'px', width: old.offsetWidth + 'px', pointerEvents: 'none' });
   old.classList.add('leaving');
   old.setAttribute('aria-hidden', 'true');
   wrap.appendChild(pane);
-  const h1 = h0 - oldH + pane.offsetHeight;
+  const cs = getComputedStyle(wrap);
+  const pad = ['paddingTop', 'paddingBottom', 'borderTopWidth', 'borderBottomWidth'].reduce((a, k) => a + (parseFloat(cs[k]) || 0), 0);
+  const h1 = pad + pane.offsetHeight;
+  // Карточка стала короче, а страница прокручена вниз — браузер сам потянул бы её вверх.
+  // Держим высоту так, чтобы страница осталась на месте (внизу просто будет немного пустого места).
+  const docH = document.documentElement.scrollHeight - h0 + h1;
+  const short = scrollY + innerHeight - docH;
+  wrap.style.minHeight = short > 0 ? (h1 + short) + 'px' : '';
   wrap.classList.add('swapping');
+  // браузер не подкручивает страницу сам, пока меняется высота карточки
+  document.documentElement.classList.add('no-anchor');
   // высота — плавно, чтобы то, что ниже, не прыгало
-  wrap.style.height = h0 + 'px';
   void wrap.offsetHeight;
   wrap.style.transition = 'height .25s ease';
   wrap.style.height = h1 + 'px';
@@ -95,6 +109,7 @@ export function swapContent(wrap, html, dir = 0) {
   clearTimeout(wrap._swapT);
   wrap._swapT = setTimeout(() => {
     wrap.style.height = ''; wrap.style.transition = ''; wrap.classList.remove('swapping');
+    document.documentElement.classList.remove('no-anchor');
   }, 260);
   return pane;
 }
@@ -115,11 +130,12 @@ export function onSwipe(node, cb) {
   }, { passive: true });
 }
 
-// Прокрутить к карточке, только если её не видно (верх под шапкой или ниже экрана)
+// Прокрутить к карточке, только если её совсем не видно на экране. Если видна хоть часть — страница стоит на месте.
 export function revealIfHidden(node) {
   const r = node.getBoundingClientRect();
   const top = document.querySelector('.topbar')?.getBoundingClientRect().bottom || 0;
-  if (r.top < top || r.top > innerHeight - 120) {
+  const bottom = document.querySelector('.glass-bar')?.getBoundingClientRect().top || innerHeight;
+  if (r.bottom < top || r.top > bottom) {
     window.scrollTo({ top: scrollY + r.top - top - 8, behavior: reducedMotion() ? 'auto' : 'smooth' });
   }
 }

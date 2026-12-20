@@ -45,7 +45,7 @@ export default function today(el) {
             ${D.map((d) => `<option value="${d.d}">
               ${formatDateRu(d.d)}${d.d === now.date ? ' — сегодня' : ''}</option>`).join('')}
           </select>
-          <button class="link" data-home hidden>${DATES.includes(now.date) ? 'Вернуться к сегодня' : 'К ближайшему дню'}</button>
+          <button class="link" data-home>${DATES.includes(now.date) ? 'Вернуться к сегодня' : 'К ближайшему дню'}</button>
         </div>
         <button class="btn ghost" data-step="1" aria-label="Следующий день">›</button>
       </section>
@@ -64,7 +64,12 @@ export default function today(el) {
     el.querySelector('[data-step="-1"]').disabled = idx <= 0;
     el.querySelector('[data-step="1"]').disabled = idx >= DATES.length - 1;
     el.querySelector('#day-select').value = date;
-    el.querySelector('[data-home]').hidden = date === defaultDate(now.date);
+    // ссылка «Вернуться к сегодня» всегда занимает своё место — карточка под ней не сдвигается
+    const home = el.querySelector('[data-home]');
+    const atHome = date === defaultDate(now.date);
+    home.style.visibility = atHome ? 'hidden' : '';
+    home.tabIndex = atHome ? -1 : 0;
+    home.setAttribute('aria-hidden', atHome ? 'true' : 'false');
     const host = el.querySelector('#day-swap');
     swapContent(host, dayHtml(D[idx], now.date, doneDays()), dir);
     if (dir) revealIfHidden(host);
