@@ -1,2 +1,2 @@
 // Номер версии. Обновляется автоматически при публикации (scripts/deploy.sh).
-export const APP_VERSION = 'csca-20261220-1400';
+export const APP_VERSION = 'csca-20261220-1410';

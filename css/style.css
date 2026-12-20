@@ -167,25 +167,6 @@ select, input[type="time"], .search {
 .bar > div { height: 100%; background: var(--primary); border-radius: 6px; transition: width .3s; }
 .bar.thin { height: 6px; margin: 8px 0 4px; }
 
-/* ---------- Нижнее меню ---------- */
-.tabbar {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
-  display: grid; grid-template-columns: repeat(6, 1fr);
-  height: calc(var(--tabbar-h) + env(safe-area-inset-bottom));
-  padding-bottom: env(safe-area-inset-bottom);
-  background: var(--surface); border-top: 1px solid var(--border);
-}
-.tabbar a {
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-  color: var(--muted); text-decoration: none; font-size: .68rem; font-weight: 600;
-}
-.tabbar a .ti { font-size: 1.3rem; line-height: 1; }
-.tabbar a.active { color: var(--primary); }
-@media (min-width: 900px) {
-  .tabbar { max-width: 720px; margin: 0 auto; border: 1px solid var(--border); border-bottom: 0; border-radius: 16px 16px 0 0; }
-  .tabbar a { font-size: .8rem; }
-}
-
 /* ---------- Сегодня ---------- */
 .countdown {
   background: linear-gradient(135deg, var(--primary), color-mix(in srgb, var(--primary) 55%, var(--special)));
@@ -591,75 +572,19 @@ details.flash { animation: flash 1.6s ease-out 1; }
    ====================================================================== */
 :root {
   --radius: 18px;
-  --tabbar-h: 88px;   /* высота меню 64 + отступ 12 + запас: под это место у контента отступ снизу */
   --shadow: 0 1px 2px rgba(10, 40, 50, .05), 0 6px 20px rgba(10, 40, 50, .07);
-  --glass-bg: rgba(255, 255, 255, .62);
-  --glass-solid: rgba(255, 255, 255, .97);
-  --glass-edge: rgba(255, 255, 255, .75);
-  --glass-line: rgba(11, 79, 99, .10);
-  --glass-shadow: 0 12px 32px rgba(10, 40, 50, .18), 0 2px 8px rgba(10, 40, 50, .10);
-  --pill-bg: rgba(11, 79, 99, .12);
   --ease-spring: cubic-bezier(.34, 1.45, .64, 1);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --glass-bg: rgba(18, 38, 46, .58);
-    --glass-solid: rgba(18, 38, 46, .97);
-    --glass-edge: rgba(255, 255, 255, .16);
-    --glass-line: rgba(255, 255, 255, .10);
-    --glass-shadow: 0 12px 32px rgba(0, 0, 0, .45), 0 2px 8px rgba(0, 0, 0, .30);
-    --pill-bg: rgba(95, 192, 214, .18);
     --shadow: none;
   }
 }
 :root[data-theme="dark"] {
-  --glass-bg: rgba(18, 38, 46, .58);
-  --glass-solid: rgba(18, 38, 46, .97);
-  --glass-edge: rgba(255, 255, 255, .16);
-  --glass-line: rgba(255, 255, 255, .10);
-  --glass-shadow: 0 12px 32px rgba(0, 0, 0, .45), 0 2px 8px rgba(0, 0, 0, .30);
-  --pill-bg: rgba(95, 192, 214, .18);
   --shadow: none;
 }
 
-/* ---------- Нижнее меню: стеклянная капсула над контентом ---------- */
-.tabbar {
-  left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom));
-  height: 64px; padding: 0 6px;
-  border-radius: 28px;
-  background: var(--glass-solid);        /* запасной фон без backdrop-filter — текст всегда читается */
-  border: 1px solid var(--glass-line);
-  box-shadow: inset 0 1px 0 var(--glass-edge), var(--glass-shadow);
-  overflow: hidden;
-}
-@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
-  .tabbar {
-    background: var(--glass-bg);
-    -webkit-backdrop-filter: blur(20px) saturate(180%);
-    backdrop-filter: blur(20px) saturate(180%);
-  }
-}
-.tabbar a { position: relative; z-index: 1; transition: color .25s; }
-.tabbar a .ti { transition: transform .25s var(--ease-spring); }
-.tabbar a.active .ti { transform: translateY(-1px) scale(1.08); }
-/* «Пилюля» под активной вкладкой: переезжает с лёгкой пружиной */
-.tab-pill {
-  position: absolute; z-index: 0; top: 6px; bottom: 6px; left: 6px;
-  width: calc((100% - 12px) / 6);
-  border-radius: 22px; background: var(--pill-bg);
-  box-shadow: inset 0 1px 0 var(--glass-edge);
-  transform: translateX(calc(var(--tab, 0) * 100%));
-  transition: transform .3s var(--ease-spring);
-  will-change: transform;
-}
-@media (min-width: 900px) {
-  .tabbar { max-width: 560px; margin: 0 auto; border: 1px solid var(--glass-line); border-radius: 28px; }
-}
-
-/* Отступ снизу у контента и у всплывающих элементов — меню ничего не закрывает */
-main { padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 16px); }
-.toast { bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 4px); }
-.sticky-actions { bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom)); }
+/* Нижнее меню — см. блок «Liquid Glass из «Мой день»» в конце файла */
 
 /* Верхняя панель тоже стеклянная */
 .topbar {
@@ -722,3 +647,109 @@ h2 { font-size: 1.2rem; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* ======================================================================
+   Нижнее меню: Liquid Glass из приложения «Мой день» (index.css + TabBar.tsx),
+   цвета подстроены под CSCA. Облегчённо для iPhone: одно размытие, блик нарисован фоном,
+   свой графический слой; при прокрутке размытие выключается — панель не тормозит.
+   ====================================================================== */
+:root {
+  --tabbar-h: 62px;
+  /* панель парит над «полоской домой» iPhone */
+  --tabbar-gap: max(10px, calc(env(safe-area-inset-bottom) - 12px));
+  /* всё, что должно быть над панелью (сообщения, кнопки снизу) */
+  --above-tabbar: calc(var(--tabbar-gap) + var(--tabbar-h) + 14px);
+  --glass-bg: rgb(255 255 255 / 0.55);
+  --glass-edge: rgb(255 255 255 / 0.75);
+  --glass-shine: rgb(255 255 255 / 0.55);
+  --glass-shadow: 0 6px 20px -6px rgb(10 40 50 / 0.28);
+  --lens-bg: rgb(255 255 255 / 0.65);
+  --lens-held-bg: rgb(255 255 255 / 0.45);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --glass-bg: rgb(18 38 46 / 0.55);
+    --glass-edge: rgb(255 255 255 / 0.14);
+    --glass-shine: rgb(255 255 255 / 0.1);
+    --glass-shadow: 0 6px 20px -6px rgb(0 0 0 / 0.6);
+    --lens-bg: rgb(255 255 255 / 0.13);
+    --lens-held-bg: rgb(255 255 255 / 0.2);
+  }
+}
+:root[data-theme="dark"] {
+  --glass-bg: rgb(18 38 46 / 0.55);
+  --glass-edge: rgb(255 255 255 / 0.14);
+  --glass-shine: rgb(255 255 255 / 0.1);
+  --glass-shadow: 0 6px 20px -6px rgb(0 0 0 / 0.6);
+  --lens-bg: rgb(255 255 255 / 0.13);
+  --lens-held-bg: rgb(255 255 255 / 0.2);
+}
+
+.tabbar-float {
+  position: fixed; left: 0; right: 0; z-index: 30;
+  bottom: var(--tabbar-gap);
+  padding-left: max(env(safe-area-inset-left), 14px);
+  padding-right: max(env(safe-area-inset-right), 14px);
+  transform: translateZ(0); /* отдельный графический слой */
+}
+.glass-bar {
+  position: relative; display: flex;
+  max-width: 28rem; margin: 0 auto; padding: 4px;
+  border-radius: 999px;
+  /* блик сверху — прямо фоном, без отдельного слоя */
+  background: linear-gradient(180deg, var(--glass-shine) 0%, transparent 50%), var(--glass-bg);
+  -webkit-backdrop-filter: blur(14px) saturate(170%);
+  backdrop-filter: blur(14px) saturate(170%);
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--glass-shadow);
+  touch-action: none; user-select: none; -webkit-user-select: none;
+  contain: layout style;
+}
+.glass-lens {
+  position: absolute; top: 4px; bottom: 4px; left: 4px;
+  width: calc((100% - 8px) / 6);
+  border-radius: 999px;
+  background: var(--lens-bg);
+  box-shadow: inset 0 1px 0 var(--glass-shine), 0 3px 10px -4px rgb(0 0 0 / 0.2);
+  will-change: transform;
+  /* положение и анимацию задаёт js/tabbar.js */
+}
+.glass-lens-held {
+  background: var(--lens-held-bg);
+  box-shadow: inset 0 1px 0 var(--glass-shine), inset 0 0 0 1px var(--glass-edge), 0 6px 16px -6px rgb(0 0 0 / 0.3);
+}
+.glass-bar a {
+  position: relative; flex: 1; min-width: 0; height: 54px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  border-radius: 999px; text-decoration: none;
+  font-size: 10.5px; font-weight: 600;
+  color: color-mix(in srgb, var(--text) 75%, transparent);
+  transition: color .15s;
+  -webkit-user-drag: none;
+}
+.glass-bar a .ti { font-size: 1.35rem; line-height: 1; transition: transform .3s; }
+.glass-bar a.active { color: var(--primary); }
+.glass-bar a.active .ti { transform: scale(1.1); }
+/* подсветка вкладки под пальцем во время ведения */
+.is-dragging a { color: color-mix(in srgb, var(--text) 75%, transparent); }
+.is-dragging a[data-lit] { color: var(--primary); }
+.tabbar a:active { transform: none; } /* нажатие показывает линза, без сжатия */
+
+/* Пока страница прокручивается — без живого размытия; панель почти непрозрачная */
+.is-scrolling .glass-bar {
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+  background: linear-gradient(180deg, var(--glass-shine) 0%, transparent 50%), color-mix(in srgb, var(--surface) 94%, transparent);
+}
+/* Сплошная панель: стекло не поддерживается или включено «Понижение прозрачности» */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass-bar { background: linear-gradient(180deg, var(--glass-shine) 0%, transparent 50%), color-mix(in srgb, var(--surface) 96%, transparent); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .glass-bar { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+@media (max-width: 360px) { .glass-bar a { font-size: 9.5px; } }
+
+/* Отступ снизу у контента и всплывающих элементов — меню ничего не закрывает */
+main { padding-bottom: calc(var(--above-tabbar) + 12px); }
+.toast { bottom: calc(var(--above-tabbar) + 4px); }
+.sticky-actions { bottom: calc(var(--above-tabbar) - 4px); }

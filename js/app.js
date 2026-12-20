@@ -18,6 +18,7 @@ import notebook from './views/notebook.js';
 import more from './views/more.js';
 import progress from './views/progress.js';
 import { maybeShowOnboarding } from './onboarding.js';
+import { initTabBar, setActiveTab } from './tabbar.js';
 
 const VIEWS = { plan, quiz, notebook, today, topics, cards, results, cheatsheet, settings, more, progress };
 const TITLES = {
@@ -72,14 +73,12 @@ function route() {
     parts.unshift(back);
   }
   document.getElementById('view').replaceChildren(...parts);
-  // Внешний вид: плавное появление экрана и «пилюля» под активной вкладкой
+  // Внешний вид: плавное появление экрана и линза под активной вкладкой
   const viewBox = document.getElementById('view');
   viewBox.classList.remove('view-enter');
   void viewBox.offsetWidth; // перезапуск анимации
   viewBox.classList.add('view-enter');
-  const tabs = [...document.querySelectorAll('.tabbar a')];
-  const nav = document.querySelector('.tabbar');
-  nav?.style.setProperty('--tab', String(Math.max(0, tabs.findIndex((a) => a.dataset.tab === tab))));
+  setActiveTab(tab);
   window.scrollTo(0, 0);
   const cleanup = VIEWS[view](el, ctx, params);
   active = { name: view, cleanup };
@@ -147,6 +146,7 @@ async function replaceStaleWorker() {
 
 async function start() {
   applyTheme();
+  initTabBar();
   // Просим браузер не стирать данные приложения при нехватке места (прогресс хранится только здесь)
   try { navigator.storage?.persist?.().catch(() => {}); } catch { /* ignore */ }
   try { if (await replaceStaleWorker()) return; } catch { /* не страшно */ }
