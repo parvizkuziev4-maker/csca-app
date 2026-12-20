@@ -546,3 +546,9 @@ details.flash { animation: flash 1.6s ease-out 1; }
 /* Видео к уроку: красные кнопки YouTube */
 .pl-vid a { display: flex; align-items: center; min-height: 44px; margin-bottom: 8px; padding: 10px 14px; border-radius: 10px; background: #cc0000; color: #fff; font-weight: 600; text-decoration: none; overflow-wrap: anywhere; }
 .pl-vid a:active { background: #a30000; }
+/* Расписание по дням плана: шаги без галочки */
+.cd-days { margin-top: 6px; font-size: 1.1rem; }
+.cd-days b { font-size: 2.8rem; line-height: 1.05; font-variant-numeric: tabular-nums; vertical-align: -6px; }
+.tl-item.plan-step { grid-template-columns: 64px 1fr; align-items: start; border-left-color: var(--primary); }
+.plan-step-body { margin-top: 4px; font-size: .95rem; }
+.plan-step-body ul { margin: 0; padding-left: 18px; }
