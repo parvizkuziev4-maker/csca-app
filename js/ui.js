@@ -38,5 +38,19 @@ export function applyTheme() {
   else document.documentElement.setAttribute('data-theme', t);
   const dark = t === 'dark' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.content = dark ? '#151821' : '#2f5bd3';
+  if (meta) meta.content = dark ? '#0c1b22' : '#0b4f63';
+}
+
+// Картинка на весь экран: можно листать вбок и увеличивать пальцами. Закрыть — × или «Назад» по фону.
+export function zoomImage(src) {
+  const box = document.createElement('div');
+  box.className = 'zoom';
+  box.innerHTML = `<button class="zoom-x" aria-label="Закрыть">×</button>
+    <div class="zoom-scroll"><img src="${esc(src)}" alt=""></div>
+    <div class="zoom-hint">Двигай пальцем вбок · поверни телефон для крупного вида</div>`;
+  const close = () => box.remove();
+  box.querySelector('.zoom-x').addEventListener('click', close);
+  box.addEventListener('click', (e) => { if (e.target === box) close(); });
+  window.addEventListener('hashchange', close, { once: true });
+  document.body.appendChild(box);
 }

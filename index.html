@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>CSCA Математика</title>
-  <meta name="description" content="Подготовка к экзамену CSCA по математике: расписание, темы, карточки">
-  <meta name="theme-color" content="#2f5bd3">
+  <meta name="description" content="Подготовка к экзамену CSCA по математике: план по дням, тесты по темам, тетрадь ошибок, карточки">
+  <meta name="theme-color" content="#0b4f63">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="CSCA">
@@ -13,11 +13,14 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=Inter:wght@400;600;700&display=swap">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
   <header class="topbar">
-    <h1 id="page-title">Сегодня</h1>
+    <h1 id="page-title">План</h1>
     <button id="theme-btn" class="icon-btn" aria-label="Сменить тему" title="Сменить тему">◐</button>
   </header>
 
@@ -26,12 +29,12 @@
   </main>
 
   <nav class="tabbar" aria-label="Разделы">
-    <a href="#today"      data-tab="today"><span class="ti">⏱</span><span>Сегодня</span></a>
-    <a href="#topics"     data-tab="topics"><span class="ti">☰</span><span>Темы</span></a>
+    <a href="#plan"       data-tab="plan"><span class="ti">▦</span><span>План</span></a>
+    <a href="#quiz"       data-tab="quiz"><span class="ti">✓</span><span>Темы</span></a>
+    <a href="#notebook"   data-tab="notebook"><span class="ti">✗</span><span>Ошибки</span></a>
     <a href="#cards"      data-tab="cards"><span class="ti">✎</span><span>Карточки</span></a>
-    <a href="#results"    data-tab="results"><span class="ti">▤</span><span>Результаты</span></a>
     <a href="#cheatsheet" data-tab="cheatsheet"><span class="ti">∑</span><span>Формулы</span></a>
-    <a href="#settings"   data-tab="settings"><span class="ti">⚙</span><span>Настройки</span></a>
+    <a href="#more"       data-tab="more"><span class="ti">⋯</span><span>Ещё</span></a>
   </nav>
 
   <script type="module" src="js/app.js"></script>

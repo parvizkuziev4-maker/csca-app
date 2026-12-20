@@ -12,12 +12,20 @@ import cards from './views/cards.js';
 import results from './views/results.js';
 import cheatsheet from './views/cheatsheet.js';
 import settings from './views/settings.js';
+import plan from './views/plan.js';
+import quiz from './views/quiz.js';
+import notebook from './views/notebook.js';
+import more from './views/more.js';
 
-const VIEWS = { today, topics, cards, results, cheatsheet, settings };
+const VIEWS = { plan, quiz, notebook, today, topics, cards, results, cheatsheet, settings, more };
 const TITLES = {
-  today: 'Сегодня', topics: 'Темы', cards: 'Карточки',
-  results: 'Результаты', cheatsheet: 'Шпаргалка', settings: 'Настройки',
+  plan: 'План', quiz: 'Темы', notebook: 'Тетрадь ошибок',
+  today: 'Расписание', topics: 'Теория', cards: 'Карточки',
+  results: 'Результаты', cheatsheet: 'Шпаргалка', settings: 'Настройки', more: 'Ещё',
 };
+// Экраны без своей вкладки подсвечивают «Ещё»
+const TAB_OF = { today: 'more', topics: 'more', results: 'more', settings: 'more' };
+const HOME = 'plan';
 
 const ctx = { schedule: null, cards: [], cardsById: new Map(), exams: [] };
 let active = null; // { name, cleanup }
@@ -46,9 +54,10 @@ async function loadData() {
 function route() {
   // Адрес вида #cards?exam=jan26&mode=train: имя экрана + параметры, экран сразу открывается в нужном состоянии
   const { name, params } = parseHash(location.hash);
-  const view = VIEWS[name] ? name : 'today';
+  const view = VIEWS[name] ? name : HOME;
   if (active?.cleanup) active.cleanup();
-  document.querySelectorAll('.tabbar a').forEach((a) => a.classList.toggle('active', a.dataset.tab === view));
+  const tab = TAB_OF[view] || view;
+  document.querySelectorAll('.tabbar a').forEach((a) => a.classList.toggle('active', a.dataset.tab === tab));
   document.getElementById('page-title').textContent = TITLES[view];
   // Каждый экран получает новый контейнер, чтобы обработчики старого экрана не копились
   const el = document.createElement('div');
