@@ -120,7 +120,8 @@ export default function settings(el, ctx) {
         Без входа всё хранится только на этом устройстве, как раньше.</p>
       <form class="acc-form" autocomplete="on" novalidate>
         <label class="field"><span>Почта</span>
-          <input type="email" id="acc-email" autocomplete="username" inputmode="email" required></label>
+          <input type="email" id="acc-email" autocomplete="username" inputmode="email" required aria-describedby="acc-email-hint"></label>
+        <p class="muted small acc-hint" id="acc-email-hint">Можно придумать любую почту, даже несуществующую. Она нужна только как логин. Запиши её и пароль, чтобы войти на другом устройстве.</p>
         <label class="field"><span>Пароль</span>
           <input type="password" id="acc-pass" autocomplete="current-password" minlength="6" required placeholder="не меньше 6 символов"></label>
         ${msg}

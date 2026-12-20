@@ -287,7 +287,7 @@ function watchStorage() {
 // ---------- вход ----------
 function errorText(e) {
   const m = String(e?.message || e || '');
-  if (/already registered|already exists/i.test(m)) return 'Эта почта уже зарегистрирована — нажми «Войти»';
+  if (/already registered|already exists/i.test(m)) return 'Такой адрес уже занят, придумай другой';
   if (/invalid login|invalid_credentials|invalid grant/i.test(m)) return 'Неверная почта или пароль';
   if (/valid email|email address.*invalid|unable to validate email/i.test(m)) return 'Проверь адрес почты';
   if (/password/i.test(m) && /6|short|weak/i.test(m)) return 'Пароль — не меньше 6 символов';

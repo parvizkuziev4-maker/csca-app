@@ -1,4 +1,4 @@
-// Инструкция при первом входе: 5 слайдов на весь экран. Показывается один раз (флаг в localStorage),
+// Инструкция при первом входе: 6 слайдов на весь экран. Показывается один раз (флаг в localStorage),
 // снова — кнопкой «Показать инструкцию снова» во вкладке «Ещё».
 const FLAG = 'csca-onboarded';
 
@@ -8,6 +8,11 @@ const SLIDES = [
   { icon: '✅', text: 'Прошёл тему — реши тест из 30 вопросов. 27 правильных — тема сдана.' },
   { icon: '✗', text: 'Ошибки сами попадают во вкладку «Ошибки». Перерешивай их, пока не уйдут.' },
   { icon: '📲', text: 'Прогресс хранится на этом телефоне и сохраняется сам. Чтобы он не пропал, добавь приложение на экран «Домой» (iPhone: Поделиться → На экран «Домой»; Android: меню ⋮ → Добавить на главный экран).' },
+  { icon: '🔄', sync: true, title: 'Синхронизация между устройствами',
+    text: 'Хочешь, чтобы прогресс был одинаковым на телефоне и компьютере? Зайди в Настройки → Аккаунт → Регистрация. '
+      + 'Настоящая почта не нужна: можно придумать любой адрес, например pancho2027@gmail.com, даже если такой почты не существует. '
+      + 'Он нужен только как логин. Главное: запомни этот адрес и пароль и введи их на втором устройстве. '
+      + 'Письма на эту почту не приходят, поэтому восстановить забытый пароль сам не сможешь.' },
 ];
 
 function markSeen() { try { localStorage.setItem(FLAG, '1'); } catch { /* ignore */ } }
@@ -30,16 +35,20 @@ export function showOnboarding() {
 
   function render() {
     const last = i === SLIDES.length - 1;
+    const sl = SLIDES[i];
     box.innerHTML = `
       <div class="onb-top">${last ? '<span></span>' : '<button class="onb-skip" data-a="skip">Пропустить</button>'}</div>
-      <div class="onb-body">
-        <div class="onb-icon" aria-hidden="true">${SLIDES[i].icon}</div>
-        <p class="onb-text">${SLIDES[i].text}</p>
+      <div class="onb-body${sl.sync ? ' onb-long' : ''}">
+        <div class="onb-icon" aria-hidden="true">${sl.icon}</div>
+        ${sl.title ? `<h2 class="onb-title">${sl.title}</h2>` : ''}
+        <p class="onb-text">${sl.text}</p>
       </div>
       <div class="onb-dots" aria-label="Слайд ${i + 1} из ${SLIDES.length}">${SLIDES.map((_, j) => `<span class="${j === i ? 'on' : ''}"></span>`).join('')}</div>
       <div class="onb-actions">
-        ${i > 0 ? '<button class="onb-btn ghost" data-a="back">Назад</button>' : ''}
-        <button class="onb-btn" data-a="${last ? 'start' : 'next'}">${last ? 'Начать' : 'Дальше'}</button>
+        ${sl.sync
+          ? '<button class="onb-btn ghost" data-a="setup">Настроить сейчас</button><button class="onb-btn" data-a="start">Понятно</button>'
+          : `${i > 0 ? '<button class="onb-btn ghost" data-a="back">Назад</button>' : ''}
+        <button class="onb-btn" data-a="${last ? 'start' : 'next'}">${last ? 'Начать' : 'Дальше'}</button>`}
       </div>`;
     box.querySelector('[data-a="next"],[data-a="start"]')?.focus();
   }
@@ -49,6 +58,12 @@ export function showOnboarding() {
     if (a === 'next') { i++; render(); }
     if (a === 'back') { i--; render(); }
     if (a === 'skip' || a === 'start') close();
+    // Настройки → Аккаунт (вход по-прежнему необязательный)
+    if (a === 'setup') {
+      close();
+      if (location.hash !== '#settings') location.hash = '#settings'; // блок «Аккаунт» — первый на экране
+      else window.scrollTo(0, 0);
+    }
   });
   // Свайп влево/вправо
   let x0 = null;
