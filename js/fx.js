@@ -59,3 +59,67 @@ export function confetti(ms = 1500) {
   };
   requestAnimationFrame(frame);
 }
+
+// ---------- Смена дня: карточка уезжает, новая въезжает, высота меняется плавно ----------
+// wrap — контейнер карточки (его рамка остаётся на месте), html — новое содержимое,
+// dir: 1 — вперёд (новая въезжает справа), -1 — назад (слева), 0 — без анимации.
+export function swapContent(wrap, html, dir = 0) {
+  wrap.querySelectorAll(':scope > .swap-pane.leaving').forEach((p) => p.remove()); // быстрые нажатия подряд
+  const old = wrap.querySelector(':scope > .swap-pane');
+  const pane = document.createElement('div');
+  pane.className = 'swap-pane';
+  pane.innerHTML = html;
+  if (!old || !dir || reducedMotion()) {
+    if (old) old.replaceWith(pane); else wrap.replaceChildren(pane);
+    return pane;
+  }
+  const h0 = wrap.offsetHeight;
+  const oldH = old.offsetHeight;
+  // старая карточка остаётся там же, но больше не занимает место
+  Object.assign(old.style, { position: 'absolute', top: old.offsetTop + 'px', left: old.offsetLeft + 'px', width: old.offsetWidth + 'px', pointerEvents: 'none' });
+  old.classList.add('leaving');
+  old.setAttribute('aria-hidden', 'true');
+  wrap.appendChild(pane);
+  const h1 = h0 - oldH + pane.offsetHeight;
+  wrap.classList.add('swapping');
+  // высота — плавно, чтобы то, что ниже, не прыгало
+  wrap.style.height = h0 + 'px';
+  void wrap.offsetHeight;
+  wrap.style.transition = 'height .25s ease';
+  wrap.style.height = h1 + 'px';
+  const D = 24;
+  old.animate([{ transform: 'none', opacity: 1 }, { transform: `translateX(${-dir * D}px)`, opacity: 0 }],
+    { duration: 200, easing: 'ease-in', fill: 'forwards' }).onfinish = () => old.remove();
+  pane.animate([{ transform: `translateX(${dir * D}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }],
+    { duration: 240, easing: 'cubic-bezier(.2,.8,.3,1)' });
+  clearTimeout(wrap._swapT);
+  wrap._swapT = setTimeout(() => {
+    wrap.style.height = ''; wrap.style.transition = ''; wrap.classList.remove('swapping');
+  }, 260);
+  return pane;
+}
+
+// Свайп влево/вправо по элементу: cb(1) — следующий день, cb(-1) — предыдущий. Прокрутке не мешает.
+export function onSwipe(node, cb) {
+  let x0 = null, y0 = 0;
+  node.addEventListener('touchstart', (e) => {
+    if (e.touches.length !== 1) { x0 = null; return; }
+    x0 = e.touches[0].clientX; y0 = e.touches[0].clientY;
+  }, { passive: true });
+  node.addEventListener('touchend', (e) => {
+    if (x0 === null) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - x0, dy = t.clientY - y0;
+    x0 = null;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) cb(dx < 0 ? 1 : -1);
+  }, { passive: true });
+}
+
+// Прокрутить к карточке, только если её не видно (верх под шапкой или ниже экрана)
+export function revealIfHidden(node) {
+  const r = node.getBoundingClientRect();
+  const top = document.querySelector('.topbar')?.getBoundingClientRect().bottom || 0;
+  if (r.top < top || r.top > innerHeight - 120) {
+    window.scrollTo({ top: scrollY + r.top - top - 8, behavior: reducedMotion() ? 'auto' : 'smooth' });
+  }
+}

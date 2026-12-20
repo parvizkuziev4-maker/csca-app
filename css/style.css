@@ -753,3 +753,9 @@ h2 { font-size: 1.2rem; }
 main { padding-bottom: calc(var(--above-tabbar) + 12px); }
 .toast { bottom: calc(var(--above-tabbar) + 4px); }
 .sticky-actions { bottom: calc(var(--above-tabbar) - 4px); }
+
+/* Смена дня: контейнер карточки во время анимации */
+.swap-host { position: relative; }
+.swap-host.swapping { overflow: hidden; }
+@supports (overflow: clip) { .swap-host.swapping { overflow: clip; overflow-clip-margin: 16px; } } /* тени карточек не обрезаются */
+[hidden] { display: none !important; }

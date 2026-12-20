@@ -3,6 +3,7 @@
 import { esc } from '../ui.js';
 import { D, W, CORE, MIX, EXAM_DATE, VIDEOS } from '../plan-data.js';
 import { dushanbeNow, dayNumber } from '../time.js';
+import { swapContent, onSwipe, revealIfHidden } from '../fx.js';
 import { doneDays, setDayDone, loadQuiz, quizState, topicStatus, STATUS_RU, pctOf, grade } from '../quiz.js';
 
 const LET = 'ABCD';
@@ -44,8 +45,8 @@ export default function plan(el) {
       </header>
 
       <section class="pl-today" id="pl-card-wrap">
-        <p class="pl-lbl">${cur === ti ? (isToday ? 'Сегодня · ' : 'Ближайший день · ') + esc(nice(D[cur].d)) : esc(nice(D[cur].d))}</p>
-        <div class="pl-day" id="pl-card">${card(done)}</div>
+        <p class="pl-lbl">${label()}</p>
+        <div class="pl-day swap-host" id="pl-card"><div class="swap-pane">${card(done)}</div></div>
         <div class="pl-nav">
           <button data-nav="prev" ${cur === 0 ? 'disabled' : ''}>← Предыдущий</button>
           <button data-nav="next" ${cur === D.length - 1 ? 'disabled' : ''}>Следующий →</button>
@@ -82,6 +83,24 @@ export default function plan(el) {
       </section>
       </div>`;
     animateIn = false;
+    onSwipe(el.querySelector('#pl-card'), (dir) => go(cur + dir, dir));
+  }
+
+  const label = () => (cur === ti ? (isToday ? 'Сегодня · ' : 'Ближайший день · ') + esc(nice(D[cur].d)) : esc(nice(D[cur].d)));
+
+  // Смена дня: обновляются только карточка дня, подпись и подсветка выбранного квадратика.
+  // Верх экрана (отсчёт, полоса квадратиков) не перерисовывается.
+  function go(i, dir) {
+    if (i < 0 || i >= D.length) return;
+    if (i === cur) return;
+    cur = i;
+    el.querySelectorAll('.pl-sq button').forEach((b) => b.classList.toggle('cur', +b.dataset.i === cur));
+    el.querySelector('.pl-lbl').innerHTML = label();
+    el.querySelector('[data-nav="prev"]').disabled = cur === 0;
+    el.querySelector('[data-nav="next"]').disabled = cur === D.length - 1;
+    const wrap = el.querySelector('#pl-card');
+    swapContent(wrap, card(doneDays()), dir);
+    if (dir) revealIfHidden(el.querySelector('#pl-card-wrap'));
   }
 
   function card(done) {
@@ -123,27 +142,27 @@ export default function plan(el) {
     const b = e.target.closest('button');
     if (!b) return;
     if (b.dataset.i !== undefined) {
-      cur = +b.dataset.i; render();
-      el.querySelector('#pl-card-wrap').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      const i = +b.dataset.i;
+      go(i, Math.sign(i - cur));
       return;
     }
     if (b.dataset.j !== undefined) {
       const x = D[cur], j = +b.dataset.j, ok = j === x.q[3];
       b.classList.add(ok ? 'ok' : 'bad');
       if (ok) b.parentNode.querySelectorAll('button').forEach((c) => { c.disabled = true; });
-      el.querySelector('#pl-fb').textContent = ok ? 'Верно!' : 'Не то. Подумай ещё раз.';
+      b.closest('.pl-box').querySelector('.pl-fb').textContent = ok ? 'Верно!' : 'Не то. Подумай ещё раз.';
       return;
     }
     if (b.hasAttribute('data-tog')) { const k = D[cur].d; setDayDone(k, !doneDays()[k]); render(); return; }
     const nav = b.dataset.nav;
-    if (nav === 'prev' && cur > 0) cur--;
-    if (nav === 'next' && cur < D.length - 1) cur++;
-    if (nav === 'home') cur = ti;
-    if (nav) render();
+    if (nav === 'prev') go(cur - 1, -1);
+    if (nav === 'next') go(cur + 1, 1);
+    if (nav === 'home') go(ti, Math.sign(ti - cur));
   });
 
   render();
   let alive = true;
-  loadQuiz().then((d) => { data = d; if (alive) render(); }).catch(() => { data = { days: {}, topicById: new Map() }; if (alive) render(); });
+  const refreshCard = () => { if (alive) swapContent(el.querySelector('#pl-card'), card(doneDays()), 0); };
+  loadQuiz().then((d) => { data = d; refreshCard(); }).catch(() => { data = { days: {}, topicById: new Map() }; refreshCard(); });
   return () => { alive = false; };
 }

@@ -4,6 +4,7 @@ import { dushanbeNow, formatDateRu, dayNumber, plural } from '../time.js';
 import { esc } from '../ui.js';
 import { D, CORE, EXAM_DATE } from '../plan-data.js';
 import { doneDays } from '../quiz.js';
+import { swapContent, onSwipe, revealIfHidden } from '../fx.js';
 
 let viewDate = null; // выбранный день (null = сегодня или ближайший день плана)
 
@@ -17,16 +18,15 @@ function defaultDate(today) {
 }
 
 export default function today(el) {
+  let shownDate = null; // дата (по Душанбе), на которую нарисован экран
+
+  // Верх экрана + карточка выбранного дня. Целиком — только при открытии и когда наступила новая дата.
   function render() {
     const now = dushanbeNow();
+    shownDate = now.date;
     const date = viewDate || defaultDate(now.date);
-    const idx = DATES.indexOf(date);
-    const x = D[idx];
     const todayPlan = dayOf(now.date);
     const done = doneDays();
-    const prev = idx > 0 ? DATES[idx - 1] : null;
-    const next = idx < DATES.length - 1 ? DATES[idx + 1] : null;
-    const home = defaultDate(now.date);
 
     el.innerHTML = `
       ${countdown(now.date)}
@@ -39,19 +39,74 @@ export default function today(el) {
         </section>` : ''}
 
       <section class="card daynav">
-        <button class="btn ghost" data-go="${prev || ''}" ${prev ? '' : 'disabled'} aria-label="Предыдущий день">‹</button>
+        <button class="btn ghost" data-step="-1" aria-label="Предыдущий день">‹</button>
         <div class="daynav-mid">
           <select id="day-select" aria-label="Выбрать день">
-            ${D.map((d) => `<option value="${d.d}" ${d.d === date ? 'selected' : ''}>
+            ${D.map((d) => `<option value="${d.d}">
               ${formatDateRu(d.d)}${d.d === now.date ? ' — сегодня' : ''}</option>`).join('')}
           </select>
-          ${date === home ? '' : `<button class="link" data-go="${home}">${DATES.includes(now.date) ? 'Вернуться к сегодня' : 'К ближайшему дню'}</button>`}
+          <button class="link" data-home hidden>${DATES.includes(now.date) ? 'Вернуться к сегодня' : 'К ближайшему дню'}</button>
         </div>
-        <button class="btn ghost" data-go="${next || ''}" ${next ? '' : 'disabled'} aria-label="Следующий день">›</button>
+        <button class="btn ghost" data-step="1" aria-label="Следующий день">›</button>
       </section>
 
+      <div class="swap-host" id="day-swap"></div>`;
+    const host = el.querySelector('#day-swap');
+    onSwipe(host, (dir) => step(dir));
+    showDay(date, 0);
+  }
+
+  // Смена дня: обновляются только карточка дня и выбор дня, верх экрана остаётся на месте
+  function showDay(date, dir) {
+    const now = dushanbeNow();
+    const idx = DATES.indexOf(date);
+    viewDate = date;
+    el.querySelector('[data-step="-1"]').disabled = idx <= 0;
+    el.querySelector('[data-step="1"]').disabled = idx >= DATES.length - 1;
+    el.querySelector('#day-select').value = date;
+    el.querySelector('[data-home]').hidden = date === defaultDate(now.date);
+    const host = el.querySelector('#day-swap');
+    swapContent(host, dayHtml(D[idx], now.date, doneDays()), dir);
+    if (dir) revealIfHidden(host);
+  }
+
+  function step(dir) {
+    const idx = DATES.indexOf(viewDate) + dir;
+    if (idx >= 0 && idx < DATES.length) showDay(DATES[idx], dir);
+  }
+
+  el.addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.dataset.step) step(+b.dataset.step);
+    else if (b.hasAttribute('data-home')) {
+      const home = defaultDate(dushanbeNow().date);
+      showDay(home, Math.sign(DATES.indexOf(home) - DATES.indexOf(viewDate)));
+    }
+  });
+  el.addEventListener('change', (e) => {
+    if (e.target.id !== 'day-select') return;
+    const to = e.target.value;
+    showDay(to, Math.sign(DATES.indexOf(to) - DATES.indexOf(viewDate)));
+  });
+
+  render();
+  // Раз в минуту: наступила новая дата — экран целиком; иначе только текст отсчёта
+  const tick = setInterval(() => {
+    const now = dushanbeNow();
+    if (now.date !== shownDate) { viewDate = null; render(); return; }
+    const cd = el.querySelector('.countdown');
+    const fresh = countdown(now.date);
+    if (cd && cd.outerHTML !== fresh.trim()) cd.outerHTML = fresh;
+  }, 60000);
+  return () => clearInterval(tick);
+}
+
+// Карточка выбранного дня и 4 шага
+function dayHtml(x, todayDate, done) {
+  return `
       <section class="card">
-        <div class="muted small">${esc(formatDateRu(x.d))}${x.d === now.date ? ' · сегодня' : ''}</div>
+        <div class="muted small">${esc(formatDateRu(x.d))}${x.d === todayDate ? ' · сегодня' : ''}</div>
         <h2 class="day-title">${esc(x.t)}</h2>
         <div class="muted">${esc(x.ru)}</div>
         ${done[x.d] ? '<div class="ok-t small" style="margin-top:6px"><b>✓ День сделан</b></div>' : ''}
@@ -60,20 +115,6 @@ export default function today(el) {
       <ol class="timeline">
         ${x.ex ? examDay(x) : studyDay(x)}
       </ol>`;
-  }
-
-  el.addEventListener('click', (e) => {
-    const go = e.target.closest('[data-go]');
-    if (go && go.dataset.go) { viewDate = go.dataset.go; render(); window.scrollTo(0, 0); }
-  });
-  el.addEventListener('change', (e) => {
-    if (e.target.id === 'day-select') { viewDate = e.target.value; render(); }
-  });
-
-  render();
-  // Раз в минуту — на случай, если экран открыт в полночь
-  const rerender = setInterval(render, 60000);
-  return () => clearInterval(rerender);
 }
 
 // «До экзамена N дней» по дате в Душанбе; в день экзамена и после — свой текст
