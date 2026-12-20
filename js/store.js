@@ -80,6 +80,12 @@ export function update(fn) {
   save();
 }
 
+// Перечитать из localStorage (после синхронизации с другим устройством). Формат не меняется.
+export function reload() {
+  state = load();
+  listeners.forEach((fn) => fn(state));
+}
+
 export function onChange(fn) {
   listeners.add(fn);
 }

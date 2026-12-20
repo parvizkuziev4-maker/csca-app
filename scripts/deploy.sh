@@ -10,6 +10,7 @@ LOGIN=$(gh api user --jq .login)
 node tools/check.mjs
 node tools/links.mjs --quiet
 node tools/quiz-check.mjs > /dev/null && echo "✅ Тесты по темам в порядке"
+node tools/sync-check.mjs
 
 # Новый номер версии при каждой публикации — телефон увидит, что вышло обновление
 STAMP="csca-$(date '+%Y%m%d-%H%M')"

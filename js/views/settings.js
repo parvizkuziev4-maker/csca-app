@@ -1,9 +1,10 @@
-// Экран «Настройки»: конец доп. уроков (сдвиг расписания), уведомления, тема, сброс, экспорт/импорт.
+// Экран «Настройки»: аккаунт (синхронизация), конец доп. уроков (сдвиг расписания), уведомления, тема, сброс, экспорт/импорт.
 import * as store from '../store.js';
 import { DEFAULT_LESSONS_END } from '../schedule.js';
 import { toast, applyTheme } from '../ui.js';
 import { APP_VERSION } from '../version.js';
 import { plural } from '../time.js';
+import * as sync from '../sync.js';
 
 export default function settings(el, ctx) {
   function render() {
@@ -11,6 +12,8 @@ export default function settings(el, ctx) {
     const notifSupported = 'Notification' in window;
     const perm = notifSupported ? Notification.permission : 'unsupported';
     el.innerHTML = `
+      <section class="card" id="account">${accountHtml()}</section>
+
       <section class="card">
         <h2>Дополнительные уроки</h2>
         <label class="field">
@@ -85,9 +88,82 @@ export default function settings(el, ctx) {
     }
   });
 
+  // ---- Аккаунт ----
+  let accountMsg = '';
+  let forgot = false;
+  let pending = false;
+  function accountHtml() {
+    const st = sync.getStatus();
+    const esc = (x) => String(x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const msg = accountMsg ? `<p class="acc-msg small">${esc(accountMsg)}</p>` : '';
+    if (st.signedIn) {
+      const time = st.at ? new Date(st.at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) : '';
+      const line = st.state === 'ok'
+        ? `<span class="acc-dot ok"></span>Синхронизировано · ${time} · ${esc(st.email)}`
+        : st.state === 'syncing'
+          ? `<span class="acc-dot"></span>Синхронизирую… · ${esc(st.email)}`
+          : `<span class="acc-dot off"></span>Не синхронизировано${st.error ? ` (${esc(st.error)})` : ''} · ${esc(st.email)}`;
+      return `
+        <h2>Аккаунт</h2>
+        <p class="acc-status">${line}</p>
+        <p class="muted small">Прогресс сохраняется в облаке и появляется на всех устройствах, где вы вошли в этот аккаунт.</p>
+        ${msg}
+        <div class="acc-btns">
+          <button class="btn" data-act="sync-now" ${pending ? 'disabled' : ''}>Синхронизировать</button>
+          <button class="btn ghost" data-act="sign-out" ${pending ? 'disabled' : ''}>Выйти</button>
+        </div>`;
+    }
+    return `
+      <h2>Аккаунт</h2>
+      <p class="acc-status"><span class="acc-dot off"></span>Не синхронизировано</p>
+      <p class="muted small">Вход необязательный. Войдите, чтобы прогресс был одинаковым на телефоне и компьютере.
+        Без входа всё хранится только на этом устройстве, как раньше.</p>
+      <form class="acc-form" autocomplete="on" novalidate>
+        <label class="field"><span>Почта</span>
+          <input type="email" id="acc-email" autocomplete="username" inputmode="email" required></label>
+        <label class="field"><span>Пароль</span>
+          <input type="password" id="acc-pass" autocomplete="current-password" minlength="6" required placeholder="не меньше 6 символов"></label>
+        ${msg}
+        <div class="acc-btns">
+          <button class="btn primary" type="submit" data-act="sign-in" ${pending ? 'disabled' : ''}>Войти</button>
+          <button class="btn" type="button" data-act="sign-up" ${pending ? 'disabled' : ''}>Регистрация</button>
+        </div>
+        <button class="linkbtn small" type="button" data-act="forgot">Забыл пароль</button>
+        ${forgot ? '<p class="acc-note small">Напиши Панчо, он сбросит пароль.</p>' : ''}
+      </form>`;
+  }
+  function renderAccount() {
+    const box = el.querySelector('#account');
+    if (!box) return;
+    const email = box.querySelector('#acc-email')?.value;
+    box.innerHTML = accountHtml();
+    const inp = box.querySelector('#acc-email');
+    if (inp && email) inp.value = email;
+  }
+  const offStatus = sync.onStatus(() => renderAccount());
+  async function accountAction(act) {
+    const email = el.querySelector('#acc-email')?.value || '';
+    const pass = el.querySelector('#acc-pass')?.value || '';
+    pending = true; accountMsg = ''; forgot = false;
+    renderAccount();
+    try {
+      if (act === 'sign-in') { await sync.signIn(email, pass); toast('Вы вошли. Прогресс синхронизирован'); }
+      if (act === 'sign-up') { await sync.signUp(email, pass); toast('Аккаунт создан. Прогресс в облаке'); }
+      if (act === 'sign-out') { await sync.signOut(); toast('Вы вышли. Прогресс остался на этом устройстве'); }
+      if (act === 'sync-now') await sync.syncNow();
+    } catch (err) {
+      accountMsg = err.message;
+    }
+    pending = false;
+    renderAccount();
+  }
+  el.addEventListener('submit', (e) => { e.preventDefault(); accountAction('sign-in'); });
+
   el.addEventListener('click', (e) => {
     const t = e.target.closest('button');
     if (!t) return;
+    if (t.dataset.act === 'forgot') { forgot = true; renderAccount(); return; }
+    if (['sign-up', 'sign-out', 'sync-now'].includes(t.dataset.act)) { accountAction(t.dataset.act); return; }
     if (t.dataset.theme) {
       store.update((s) => { s.settings.theme = t.dataset.theme; });
       applyTheme();
@@ -133,6 +209,7 @@ export default function settings(el, ctx) {
   });
 
   render();
+  return () => offStatus();
 }
 
 // Короткая «подпись» расписания, чтобы на телефоне было видно, какое загружено

@@ -19,6 +19,7 @@ import more from './views/more.js';
 import progress from './views/progress.js';
 import { maybeShowOnboarding } from './onboarding.js';
 import { initTabBar, setActiveTab } from './tabbar.js';
+import { initSync } from './sync.js';
 
 const VIEWS = { plan, quiz, notebook, today, topics, cards, results, cheatsheet, settings, more, progress };
 const TITLES = {
@@ -82,6 +83,27 @@ function route() {
   window.scrollTo(0, 0);
   const cleanup = VIEWS[view](el, ctx, params);
   active = { name: view, cleanup };
+}
+
+// Перерисовать текущий экран на месте (пришли данные с другого устройства): без прокрутки вверх и без анимации.
+// Не трогаем экран, пока идёт тест или человек что-то вводит.
+function rerender() {
+  if (!active) return;
+  const view = document.getElementById('view');
+  if (view.querySelector('.qz-head, .qz-result')) return;
+  const f = document.activeElement;
+  if (f && view.contains(f) && /^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName)) return;
+  const y = window.scrollY;
+  const keep = view.offsetHeight;
+  view.style.minHeight = `${keep}px`; // чтобы страница не укоротилась и не сдвинула прокрутку
+  if (active.cleanup) active.cleanup();
+  const { params } = parseHash(location.hash);
+  const el = document.createElement('div');
+  const back = view.querySelector(':scope > .backbar');
+  view.replaceChildren(...(back ? [back, el] : [el]));
+  active = { name: active.name, cleanup: VIEWS[active.name](el, ctx, params) };
+  window.scrollTo(0, y);
+  requestAnimationFrame(() => { view.style.minHeight = ''; window.scrollTo(0, Math.min(y, document.documentElement.scrollHeight)); });
 }
 
 // ---- Тема ----
@@ -167,6 +189,8 @@ async function start() {
   window.addEventListener('hashchange', route);
   route();
   maybeShowOnboarding();
+  // Синхронизация между устройствами (только если человек вошёл). Любая ошибка — приложение работает как раньше.
+  try { initSync({ rerender }); } catch { /* ignore */ }
   setInterval(checkNotify, 20000);
   checkNotify();
 

@@ -155,7 +155,7 @@ main {
 
 .field { display: grid; gap: 6px; margin: 8px 0; }
 .field > span { font-size: .9rem; color: var(--muted); }
-select, input[type="time"], .search {
+select, input[type="time"], input[type="email"], input[type="password"], .search {
   width: 100%; min-height: 48px; padding: 10px 12px; border-radius: 12px;
   border: 1px solid var(--border); background: var(--surface); font-size: 1rem;
 }
@@ -761,3 +761,15 @@ html.no-anchor { overflow-anchor: none; }
 .swap-host.swapping { overflow: hidden; }
 @supports (overflow: clip) { .swap-host.swapping { overflow: clip; overflow-clip-margin: 16px; } } /* тени карточек не обрезаются */
 [hidden] { display: none !important; }
+
+/* ---- Аккаунт (синхронизация) ---- */
+.acc-status { display: flex; align-items: center; gap: 8px; font-weight: 600; margin: 4px 0 6px; overflow-wrap: anywhere; }
+.acc-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--warn, #e0a100); flex: none; }
+.acc-dot.ok { background: var(--ok); }
+.acc-dot.off { background: var(--muted, #8a9aa3); }
+.acc-form .field input { width: 100%; }
+.acc-btns { display: flex; gap: 10px; margin-top: 12px; }
+.acc-btns > .btn { flex: 1; }
+.acc-msg { color: var(--bad); margin: 8px 0 0; }
+.linkbtn { background: none; border: 0; padding: 10px 0 0; color: var(--primary); text-decoration: underline; cursor: pointer; font: inherit; }
+.acc-note { margin: 6px 0 0; font-weight: 600; }
