@@ -20,6 +20,8 @@ import progress from './views/progress.js';
 import { maybeShowOnboarding } from './onboarding.js';
 import { initTabBar, setActiveTab } from './tabbar.js';
 import { initSync } from './sync.js';
+import { initBackNav, clearSwipe } from './backnav.js';
+import { reducedMotion } from './fx.js';
 
 const VIEWS = { plan, quiz, notebook, today, topics, cards, results, cheatsheet, settings, more, progress };
 const TITLES = {
@@ -30,6 +32,8 @@ const TITLES = {
 // Экраны без своей вкладки подсвечивают «Ещё»
 const TAB_OF = { today: 'more', topics: 'more', results: 'more', settings: 'more', progress: 'more' };
 const HOME = 'plan';
+// Страницы из «Ещё»: у них кнопка «‹ Ещё», и из меню они открываются отдельным адресом #more/<имя>
+const SUBS = new Set(Object.keys(TAB_OF));
 
 const ctx = { schedule: null, cards: [], cardsById: new Map(), exams: [] };
 let active = null; // { name, cleanup }
@@ -58,11 +62,24 @@ async function loadData() {
 function route() {
   // Адрес вида #cards?exam=jan26&mode=train: имя экрана + параметры, экран сразу открывается в нужном состоянии
   const { name, params } = parseHash(location.hash);
-  const view = VIEWS[name] ? name : HOME;
+  const path = location.hash.replace(/^#/, '').split('?')[0];
+  // #more/results — страница «Результаты», открытая из меню «Ещё»
+  const sub = name === 'more' && path.startsWith('more/') ? path.slice(5) : null;
+  const view = sub ? (SUBS.has(sub) ? sub : 'more') : (VIEWS[name] ? name : HOME);
+  const prev = active?.name;
+  // Пришли из меню «Ещё» прямо сейчас — тогда «‹ Ещё» вернёт назад по истории (как кнопка браузера)
+  backViaHistory = !!sub && prev === 'more';
+  // Назад в «Ещё» со страницы из него: старая страница уезжает вправо
+  const goingBack = view === 'more' && SUBS.has(prev);
+  const fromSwipe = swipeBack;
+  swipeBack = false;
+  const ghost = goingBack && !fromSwipe && !reducedMotion() ? makeGhost() : null;
+  clearSwipe();
   if (active?.cleanup) active.cleanup();
   const tab = TAB_OF[view] || view;
   document.querySelectorAll('.tabbar a').forEach((a) => a.classList.toggle('active', a.dataset.tab === tab));
   document.getElementById('page-title').textContent = TITLES[view];
+  document.getElementById('back-btn').hidden = !SUBS.has(view);
   // Каждый экран получает новый контейнер, чтобы обработчики старого экрана не копились
   const el = document.createElement('div');
   const parts = [el];
@@ -77,13 +94,62 @@ function route() {
   // Внешний вид: плавное появление экрана и линза под активной вкладкой
   const viewBox = document.getElementById('view');
   viewBox.classList.remove('view-enter');
-  void viewBox.offsetWidth; // перезапуск анимации
-  viewBox.classList.add('view-enter');
+  if (!goingBack) {
+    void viewBox.offsetWidth; // перезапуск анимации
+    viewBox.classList.add('view-enter');
+  }
   setActiveTab(tab);
   window.scrollTo(0, 0);
   const cleanup = VIEWS[view](el, ctx, params);
   active = { name: view, cleanup };
+  if (ghost) playBack(ghost, viewBox);
 }
+
+// ---- Назад в «Ещё» ----
+let swipeBack = false;
+let backViaHistory = false;
+function isSub() { return SUBS.has(active?.name); }
+function goBack({ replace = false } = {}) {
+  if (!isSub()) return;
+  const here = location.hash;
+  if (!replace && backViaHistory) {
+    history.back(); // как кнопка «Назад» в браузере: запись меню «Ещё» — прямо перед этой
+    // Если по истории вернуться не вышло — открываем «Ещё» напрямую
+    setTimeout(() => { if (location.hash === here && isSub()) location.replace('#more'); }, 400);
+  } else {
+    location.replace('#more'); // открыли не из меню — без лишней записи в истории
+  }
+}
+
+// Копия уходящей страницы поверх экрана (только на время анимации)
+function makeGhost() {
+  document.querySelectorAll('.back-ghost').forEach((g) => g.remove());
+  const view = document.getElementById('view');
+  const r = view.getBoundingClientRect();
+  const g = view.cloneNode(true);
+  g.removeAttribute('id');
+  g.classList.remove('view-enter');
+  g.classList.add('back-ghost');
+  g.setAttribute('aria-hidden', 'true');
+  g.inert = true;
+  g.style.top = `${r.top}px`;
+  document.body.appendChild(g);
+  return g;
+}
+function playBack(ghost, view) {
+  const ease = 'cubic-bezier(.2,.8,.2,1)';
+  view.animate([{ transform: 'translate3d(-30%,0,0)', opacity: 0.6 }, { transform: 'none', opacity: 1 }], { duration: 280, easing: ease });
+  ghost.animate([{ transform: 'none' }, { transform: 'translate3d(100%,0,0)' }], { duration: 280, easing: ease, fill: 'forwards' });
+  setTimeout(() => ghost.remove(), 300); // по таймеру: в свёрнутой вкладке анимация может не доиграть
+}
+
+document.getElementById('back-btn').addEventListener('click', () => goBack());
+// Повторное нажатие на «Ещё» в нижней панели на странице из «Ещё» — тоже назад в меню
+document.querySelector('.tabbar a[data-tab="more"]')?.addEventListener('click', (e) => {
+  if (!isSub() || e.defaultPrevented) return;
+  e.preventDefault();
+  goBack();
+});
 
 // Перерисовать текущий экран на месте (пришли данные с другого устройства): без прокрутки вверх и без анимации.
 // Не трогаем экран, пока идёт тест или человек что-то вводит.
@@ -191,6 +257,12 @@ async function start() {
   maybeShowOnboarding();
   // Синхронизация между устройствами (только если человек вошёл). Любая ошибка — приложение работает как раньше.
   try { initSync({ rerender }); } catch { /* ignore */ }
+  initBackNav({
+    isSub,
+    goBack,
+    renderMore: (el) => VIEWS.more(el, ctx, {}),
+    swipeDone: () => { swipeBack = true; goBack(); },
+  });
   setInterval(checkNotify, 20000);
   checkNotify();
 

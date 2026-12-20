@@ -1,6 +1,6 @@
 // Service worker: кэширует приложение, данные и все картинки карточек, чтобы всё работало без интернета.
 // Картинки тестов (quiz/images, 1248 шт.) сохраняются по мере открытия: тест заранее подгружает свои 30.
-const VERSION = 'csca-20261220-2056'; // при публикации (npm run deploy) номер ставится автоматически
+const VERSION = 'csca-20261220-2107'; // при публикации (npm run deploy) номер ставится автоматически
 
 const SHELL = [
   './',
@@ -33,6 +33,7 @@ const SHELL = [
   'js/backup.js',
   'js/fx.js',
   'js/tabbar.js',
+  'js/backnav.js',
   'js/plan-data.js',
   'js/quiz.js',
   'quiz/quiz.json',

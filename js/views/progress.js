@@ -7,7 +7,8 @@ import { listBackups } from '../safe-storage.js';
 export default function progress(el) {
   function render() {
     const text = exportAll();
-    const now = describe(parseBackup(text));
+    let now = 'пустой прогресс';
+    try { now = describe(parseBackup(text)); } catch { /* на устройстве ещё нет ни одного ключа прогресса */ }
     el.innerHTML = `
       <section class="card">
         <h2>Сейчас на этом телефоне</h2>

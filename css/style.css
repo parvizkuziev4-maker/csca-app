@@ -780,3 +780,25 @@ html.no-anchor { overflow-anchor: none; }
 .onb-body.onb-long { justify-content: flex-start; overflow-y: auto; padding-top: 4px; }
 .onb-btn.ghost[data-a="setup"] { flex: 1; }
 .acc-hint { margin: -2px 0 4px; }
+
+/* ---- Назад в «Ещё» ---- */
+.tb-left { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.tb-left h1 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.back-btn {
+  min-width: 44px; min-height: 44px; margin-left: -8px; padding: 0 10px 0 6px;
+  display: inline-flex; align-items: center; gap: 2px; flex: none;
+  border: 0; border-radius: 14px; background: transparent; color: var(--primary);
+  font: 700 1.05rem/1 Inter, system-ui, sans-serif; cursor: pointer;
+}
+.back-btn span { font-size: 1.9rem; line-height: .8; margin-top: -3px; }
+.back-btn:active { background: color-mix(in srgb, var(--primary) 14%, transparent); }
+.back-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.back-btn[hidden] { display: none !important; }
+/* Уходящая страница при возврате и подложка «Ещё» во время свайпа */
+.back-ghost { position: fixed; left: 0; right: 0; z-index: 5; background: var(--bg); pointer-events: none;
+  box-shadow: -10px 0 30px rgba(0, 0, 0, .18); will-change: transform; }
+.swipe-under { position: fixed; left: 0; right: 0; bottom: 0; z-index: 1; overflow: hidden; pointer-events: none;
+  background: var(--bg); will-change: transform; }
+.swipe-under::after { content: ''; position: fixed; inset: 0; background: #000; opacity: var(--dim, .18); pointer-events: none; }
+#view.swipe-top { position: relative; z-index: 2; background: var(--bg); min-height: 100vh;
+  box-shadow: -10px 0 30px rgba(0, 0, 0, .18); will-change: transform; }
