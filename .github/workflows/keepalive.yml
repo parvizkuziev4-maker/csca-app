@@ -1,0 +1,23 @@
+# Будильник для бесплатного проекта Supabase: без запросов он засыпает через неделю.
+# Каждые 3 дня вызывает функцию public.ping(). Ключ публичный (publishable), доступ ограничен RLS.
+name: keepalive
+
+on:
+  schedule:
+    - cron: '17 6 */3 * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Supabase
+        env:
+          URL: https://utwjhuskvbddzwtfuwuf.supabase.co
+          KEY: sb_publishable_oOdsqXLlBmitK6i9l5vmJw_gpIHX5zC
+        run: |
+          curl -fsS -X POST "$URL/rest/v1/rpc/ping" \
+            -H "apikey: $KEY" \
+            -H "Content-Type: application/json" \
+            -d '{}'
+          echo
