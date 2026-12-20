@@ -1,6 +1,6 @@
 // Service worker: кэширует приложение, данные и все картинки карточек, чтобы всё работало без интернета.
 // Картинки тестов (quiz/images, 1248 шт.) сохраняются по мере открытия: тест заранее подгружает свои 30.
-const VERSION = 'csca-20261220-1316'; // при публикации (npm run deploy) номер ставится автоматически
+const VERSION = 'csca-20261220-1326'; // при публикации (npm run deploy) номер ставится автоматически
 
 const SHELL = [
   './',
@@ -119,6 +119,6 @@ self.addEventListener('notificationclick', (event) => {
   event.waitUntil((async () => {
     const all = await self.clients.matchAll({ type: 'window' });
     if (all.length) return all[0].focus();
-    return self.clients.openWindow('./#today');
+    return self.clients.openWindow('./#plan');
   })());
 });

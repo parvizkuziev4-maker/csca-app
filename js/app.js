@@ -150,6 +150,8 @@ async function start() {
       </div>`;
     return;
   }
+  // При запуске всегда открываем «План». Иконка на телефоне, установленная раньше, запускает старый адрес #today.
+  if (!location.hash || location.hash === '#today') history.replaceState(null, '', '#plan');
   window.addEventListener('hashchange', route);
   route();
   setInterval(checkNotify, 20000);
