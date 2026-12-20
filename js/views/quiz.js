@@ -41,14 +41,15 @@ export default function quiz(el, ctx, params = {}) {
     const st = data.topics.map((t) => ({ t, ...topicStatus(t.id, s) }));
     const nPass = st.filter((x) => x.status === 'passed').length;
     const nRep = st.filter((x) => x.status === 'repeat').length;
+    const nAlm = st.filter((x) => x.status === 'almost').length;
     const run = loadRun();
     const otherRun = run && run.home !== 'quiz' && !run.finished;
     el.innerHTML = `
       <section class="card">
         <h2>Прогресс по темам</h2>
-        <div class="qz-sum"><span class="st-chip passed">Сдано: ${nPass}</span><span class="st-chip repeat">Повторить: ${nRep}</span><span class="st-chip none">Не начато: ${data.topics.length - nPass - nRep}</span></div>
+        <div class="qz-sum"><span class="st-chip passed">Сдано: ${nPass}</span><span class="st-chip almost">Почти: ${nAlm}</span><span class="st-chip repeat">Повторить: ${nRep}</span><span class="st-chip none">Не начато: ${data.topics.length - nPass - nRep - nAlm}</span></div>
         <div class="bar"><div style="width:${pctOf(nPass, data.topics.length)}%"></div></div>
-        <p class="muted small">Тест — 30 вопросов: сначала настоящие экзамены, потом пробные. 24 из 30 (80%) — тема сдана.</p>
+        <p class="muted small">Тест — 30 вопросов: сначала настоящие экзамены, потом пробные. 27 из 30 (90%) — тема сдана, 24–26 — почти.</p>
         ${otherRun ? '<p class="small"><a href="#notebook">Идёт перерешивание ошибок — продолжить →</a></p>' : ''}
       </section>
       <div class="qz-topics">

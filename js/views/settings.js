@@ -46,13 +46,8 @@ export default function settings(el, ctx) {
 
       <section class="card">
         <h2>Прогресс</h2>
-        <div class="btn-col">
-          <button class="btn wide" data-act="export">⬇ Экспорт прогресса (JSON)</button>
-          <label class="btn wide file-btn">⬆ Импорт прогресса<input type="file" id="import" accept="application/json,.json" hidden></label>
-          <button class="btn danger wide" data-act="reset">Сбросить прогресс</button>
-        </div>
-        <p class="muted small">Прогресс хранится только на этом устройстве (localStorage). Чтобы перенести его на телефон —
-          сделайте экспорт здесь и импорт там.</p>
+        <p class="muted small">Копия прогресса текстом или файлом, восстановление и сброс — в разделе «Прогресс».</p>
+        <a class="btn wide" href="#progress">Открыть «Прогресс» ›</a>
       </section>
 
       <section class="card">

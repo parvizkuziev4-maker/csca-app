@@ -1,26 +1,30 @@
+// ПРАВИЛО: не менять ключи и формат без миграции — у пользователей хранится прогресс.
+// Ключи csca-quiz-v1, csca-quiz-run, csca-done никогда не переименовывать и не удалять.
+// Новое поле или другой формат → поднять QUIZ_DATA_VERSION и дописать шаг в MIGRATIONS.
+//
 // Тесты по темам: данные из quiz/quiz.json, сборка теста на 30 вопросов, результаты,
 // тетрадь ошибок и пометки «не та тема». Всё хранится в localStorage (всегда в try/catch).
 // Модуль без DOM — его же использует проверка tools/quiz-check.mjs.
+import { readJSON, writeJSON, backup, backupKey, isPlainObject } from './safe-storage.js';
 
 export const TEST_SIZE = 30;
-export const PASS_PCT = 80;           // 24 из 30
+export const PASS_PCT = 90;           // 27 из 30 — «Сдана»
+export const ALMOST_PCT = 80;         // 24–26 из 30 — «Почти»
 export const DONE_KEY = 'csca-done';  // отметки дней плана — тот же ключ, что в plan.html
 const KEY = 'csca-quiz-v1';
 const RUN_KEY = 'csca-quiz-run';
 
 // ---------- Хранилище ----------
-function read(key, fallback) {
-  try { const v = JSON.parse(localStorage.getItem(key)); return v && typeof v === 'object' ? v : fallback; } catch { return fallback; }
-}
-function write(key, value) {
-  try {
-    if (value === null) localStorage.removeItem(key);
-    else localStorage.setItem(key, JSON.stringify(value));
-  } catch { /* память переполнена или запрещена — приложение работает дальше */ }
-}
+export const QUIZ_DATA_VERSION = 1;
+// Шаг миграции: из версии N в N+1. Данные только дополняются/переносятся, не стираются.
+const MIGRATIONS = {
+  // 0 → 1: первая версия без номера; формат тот же, просто ставим номер
+  0: (s) => { s.v = 1; return s; },
+};
 
 function emptyQuiz() {
   return {
+    v: QUIZ_DATA_VERSION,
     results: {},   // { topicId: [{ at, score, total, day }] } — последние тесты по теме
     tests: [],     // [{ at, title, topics, day, score, total }] — все тесты подряд
     mist: {},      // { qid: { streak, at, n } } — тетрадь ошибок
@@ -28,30 +32,57 @@ function emptyQuiz() {
   };
 }
 
-export function quizState() {
-  const s = read(KEY, null);
+// Миграции + проверка полей. Если что-то пришлось исправить — сначала копия в csca-backup-<дата>.
+export function normalizeQuiz(s) {
+  let changed = false;
+  let ver = Number.isInteger(s.v) ? s.v : 0;
+  if (ver < QUIZ_DATA_VERSION) {
+    backup(`csca-quiz-v1: перед миграцией с версии ${ver}`, { [KEY]: JSON.stringify(s) });
+    while (ver < QUIZ_DATA_VERSION) { s = MIGRATIONS[ver](s) || s; ver++; }
+    s.v = QUIZ_DATA_VERSION;
+    changed = true;
+  }
   const base = emptyQuiz();
-  if (!s) return base;
-  for (const k of Object.keys(base)) if (!s[k] || typeof s[k] !== typeof base[k] || Array.isArray(s[k]) !== Array.isArray(base[k])) s[k] = base[k];
+  const bad = Object.keys(base).filter((k) => k !== 'v' && (s[k] === undefined || s[k] === null
+    || (Array.isArray(base[k]) ? !Array.isArray(s[k]) : !isPlainObject(s[k]))));
+  if (bad.length) {
+    backup(`csca-quiz-v1: неожиданный тип полей ${bad.join(', ')}`, { [KEY]: JSON.stringify(s) });
+    for (const k of bad) s[k] = base[k];
+    changed = true;
+  }
+  return { s, changed };
+}
+
+export function quizState() {
+  const raw = readJSON(KEY, null, isPlainObject);
+  if (!raw) return emptyQuiz();
+  const { s, changed } = normalizeQuiz(raw);
+  if (changed) writeJSON(KEY, s);
   return s;
 }
 export function updateQuiz(fn) {
   const s = quizState();
   fn(s);
-  write(KEY, s);
+  writeJSON(KEY, s);
   return s;
 }
-export function resetQuiz() { write(KEY, null); write(RUN_KEY, null); }
+// Сброс: копия → пустые значения (ключи остаются)
+export function resetQuiz() {
+  backupKey(KEY, 'сброс прогресса');
+  writeJSON(KEY, emptyQuiz());
+  writeJSON(RUN_KEY, null);
+}
 
-export function doneDays() { return read(DONE_KEY, {}); }
+export function doneDays() { return readJSON(DONE_KEY, {}, isPlainObject); }
 export function setDayDone(date, on) {
   const d = doneDays();
   if (on) d[date] = 1; else delete d[date];
-  write(DONE_KEY, d);
+  writeJSON(DONE_KEY, d);
 }
 
-export function loadRun() { return read(RUN_KEY, null); }
-export function saveRun(run) { write(RUN_KEY, run); }
+export function loadRun() { return readJSON(RUN_KEY, null, (r) => isPlainObject(r) && Array.isArray(r.ids)); }
+// Тест закончен — пишем null (ключ не удаляем)
+export function saveRun(run) { writeJSON(RUN_KEY, run ?? null); }
 
 // ---------- Данные ----------
 let dataPromise = null;
@@ -173,6 +204,9 @@ export function scoreRun(run, data) {
 
 export const pctOf = (score, total) => (total ? Math.round((score / total) * 100) : 0);
 export const passed = (score, total) => total > 0 && score / total >= PASS_PCT / 100;
+export const almost = (score, total) => total > 0 && !passed(score, total) && score / total >= ALMOST_PCT / 100;
+// 'passed' (27+ из 30) | 'almost' (24–26) | 'repeat' (меньше 24)
+export const grade = (score, total) => (passed(score, total) ? 'passed' : almost(score, total) ? 'almost' : 'repeat');
 
 export function saveTopicResult(run, res) {
   const at = Date.now();
@@ -187,13 +221,13 @@ export function saveTopicResult(run, res) {
   });
 }
 
-// Статус темы: none (серая) | repeat (оранжевая) | passed (зелёная) — по лучшему результату
+// Статус темы: none (серая) | repeat (оранжевая) | almost (жёлтая) | passed (зелёная) — по лучшему результату
 export function topicStatus(tid, s = quizState()) {
   const list = s.results[tid] || [];
   if (!list.length) return { status: 'none', best: null, last: null, tries: 0 };
   const best = list.reduce((a, b) => (b.score / b.total > a.score / a.total ? b : a));
   const last = list[list.length - 1];
-  return { status: passed(best.score, best.total) ? 'passed' : 'repeat', best, last, tries: list.length };
+  return { status: grade(best.score, best.total), best, last, tries: list.length };
 }
 
-export const STATUS_RU = { none: 'Не начата', repeat: 'Повторить', passed: 'Сдана' };
+export const STATUS_RU = { none: 'Не начата', repeat: 'Повторить', almost: 'Почти', passed: 'Сдана' };

@@ -16,15 +16,17 @@ import plan from './views/plan.js';
 import quiz from './views/quiz.js';
 import notebook from './views/notebook.js';
 import more from './views/more.js';
+import progress from './views/progress.js';
+import { maybeShowOnboarding } from './onboarding.js';
 
-const VIEWS = { plan, quiz, notebook, today, topics, cards, results, cheatsheet, settings, more };
+const VIEWS = { plan, quiz, notebook, today, topics, cards, results, cheatsheet, settings, more, progress };
 const TITLES = {
   plan: 'План', quiz: 'Темы', notebook: 'Тетрадь ошибок',
   today: 'Расписание', topics: 'Теория', cards: 'Карточки',
-  results: 'Результаты', cheatsheet: 'Шпаргалка', settings: 'Настройки', more: 'Ещё',
+  results: 'Результаты', cheatsheet: 'Шпаргалка', settings: 'Настройки', more: 'Ещё', progress: 'Прогресс',
 };
 // Экраны без своей вкладки подсвечивают «Ещё»
-const TAB_OF = { today: 'more', topics: 'more', results: 'more', settings: 'more' };
+const TAB_OF = { today: 'more', topics: 'more', results: 'more', settings: 'more', progress: 'more' };
 const HOME = 'plan';
 
 const ctx = { schedule: null, cards: [], cardsById: new Map(), exams: [] };
@@ -137,6 +139,8 @@ async function replaceStaleWorker() {
 
 async function start() {
   applyTheme();
+  // Просим браузер не стирать данные приложения при нехватке места (прогресс хранится только здесь)
+  try { navigator.storage?.persist?.().catch(() => {}); } catch { /* ignore */ }
   try { if (await replaceStaleWorker()) return; } catch { /* не страшно */ }
   try {
     await loadData();
@@ -154,6 +158,7 @@ async function start() {
   if (!location.hash || location.hash === '#today') history.replaceState(null, '', '#plan');
   window.addEventListener('hashchange', route);
   route();
+  maybeShowOnboarding();
   setInterval(checkNotify, 20000);
   checkNotify();
 

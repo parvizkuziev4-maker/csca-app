@@ -3,7 +3,7 @@
 import { esc, toast, zoomImage } from '../ui.js';
 import {
   loadRun, saveRun, buildTest, replacement, noteAnswer, markNotTopic, scoreRun, saveTopicResult,
-  pctOf, passed, quizState, setDayDone, sourceOf, answerOf, TEST_SIZE, PASS_PCT, STATUS_RU, topicStatus,
+  pctOf, passed, grade, quizState, setDayDone, doneDays, sourceOf, answerOf, TEST_SIZE, PASS_PCT, STATUS_RU, topicStatus,
 } from '../quiz.js';
 import { formatDateRu } from '../time.js';
 
@@ -113,6 +113,9 @@ export function mountRun(host, data, onExit) {
     const { score, total, byTopic } = r.result;
     const p = pctOf(score, total);
     const ok = passed(score, total);
+    const g = grade(score, total);
+    const need = Math.ceil(total * PASS_PCT / 100);
+    const dayDone = r.day && doneDays()[r.day];
     const wrong = r.ids.filter((id) => r.answers[id] !== answerOf(data.qById.get(id)));
     const inBook = Object.keys(quizState().mist).length;
     const topicRows = r.kind === 'topic' ? Object.entries(byTopic).map(([tid, t]) => {
@@ -122,21 +125,24 @@ export function mountRun(host, data, onExit) {
         <span class="qz-tres-r">${t.score} / ${t.total}<br><span class="st-chip ${st}">${STATUS_RU[st]}</span></span></li>`;
     }).join('') : '';
     el.innerHTML = `
-      <section class="card center qz-result ${r.kind === 'topic' ? (ok ? 'pass' : 'fail') : ''}">
+      <section class="card center qz-result ${r.kind === 'topic' ? { passed: 'pass', almost: 'almost', repeat: 'fail' }[g] : ''}">
         <div class="muted">${esc(r.title)}</div>
         <div class="score">${score} <span>/ ${total}</span></div>
         <div class="big-pct">${p}%</div>
-        ${r.kind === 'topic' ? `<div class="qz-verdict">${ok
+        ${r.kind === 'topic' ? `<div class="qz-verdict">${g === 'passed'
           ? `✓ Тема сдана${r.day ? `. День ${esc(formatDateRu(r.day, false))} отмечен сделанным` : ''}`
-          : `Нужно повторить: для «Сдана» нужно ${PASS_PCT}% (${Math.ceil(total * PASS_PCT / 100)} из ${total})`}</div>`
+          : g === 'almost'
+            ? `Почти: перереши ошибки. Для «Сдана» нужно ${need} из ${total}${r.day ? (dayDone ? '. День отмечен сделанным' : ', но день можно отметить сделанным') : ''}`
+            : `Повторить: для «Сдана» нужно ${PASS_PCT}% (${need} из ${total})`}</div>`
           : `<div class="qz-verdict">В тетради ошибок сейчас: ${inBook}</div>`}
         ${total < TEST_SIZE && r.kind === 'topic' ? `<p class="muted small">В тесте ${total} вопросов: больше по этой теме нет.</p>` : ''}
       </section>
       ${topicRows ? `<ul class="qz-tlist">${topicRows}</ul>` : ''}
       <div class="btn-col">
-        ${r.kind === 'topic' && !ok ? '<button class="btn primary" data-act="again">Пройти тест ещё раз</button>' : ''}
-        ${wrong.length ? `<button class="btn ${r.kind === 'topic' && !ok ? '' : 'primary'}" data-act="retry">Перерешать ошибки (${wrong.length})</button>` : ''}
-        ${r.kind === 'topic' && ok ? '<button class="btn" data-act="again">Пройти ещё раз</button>' : ''}
+        ${r.kind === 'topic' && g === 'repeat' ? '<button class="btn primary" data-act="again">Пройти тест ещё раз</button>' : ''}
+        ${wrong.length ? `<button class="btn ${r.kind === 'topic' && g === 'repeat' ? '' : 'primary'}" data-act="retry">Перерешать ошибки (${wrong.length})</button>` : ''}
+        ${r.kind === 'topic' && g === 'almost' && r.day && !dayDone ? '<button class="btn ok" data-act="markday">✓ Отметить день сделанным</button>' : ''}
+        ${r.kind === 'topic' && g !== 'repeat' ? '<button class="btn" data-act="again">Пройти тест ещё раз</button>' : ''}
         <button class="btn ghost" data-act="close">${r.day ? 'К плану' : 'Готово'}</button>
       </div>
       ${wrong.length ? `
@@ -218,6 +224,7 @@ export function mountRun(host, data, onExit) {
       window.scrollTo(0, 0);
       return;
     }
+    if (act === 'markday') { setDayDone(r.day, true); toast('День отмечен сделанным'); render(); return; }
     if (act === 'close') { saveRun(null); onExit(r); }
   });
 

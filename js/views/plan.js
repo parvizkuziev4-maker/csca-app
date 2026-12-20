@@ -3,7 +3,7 @@
 import { esc } from '../ui.js';
 import { D, W, CORE, MIX, EXAM_DATE, VIDEOS } from '../plan-data.js';
 import { dushanbeNow, dayNumber } from '../time.js';
-import { doneDays, setDayDone, loadQuiz, quizState, topicStatus, STATUS_RU, pctOf } from '../quiz.js';
+import { doneDays, setDayDone, loadQuiz, quizState, topicStatus, STATUS_RU, pctOf, grade } from '../quiz.js';
 
 const LET = 'ABCD';
 const MON = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
@@ -29,10 +29,10 @@ export default function plan(el) {
     el.innerHTML = `
       <div class="plan">
       <header class="pl-top">
-        <h2 class="pl-h1">CSCA: 80 баллов к 23 января</h2>
+        <h2 class="pl-h1">CSCA: 90+ баллов к 23 января</h2>
         <div class="pl-facts">
           <div class="y"><b>${left}</b><span>дней до экзамена</span></div>
-          <div><b>39 из 48</b><span>правильных нужно для 80</span></div>
+          <div><b>44 из 48</b><span>правильных нужно для 90</span></div>
           <div><b>${nDone}</b><span>дней сделано из ${D.length}</span></div>
           <div><b>2 часа</b><span>в день после школы</span></div>
         </div>
@@ -63,7 +63,7 @@ export default function plan(el) {
         <div class="pl-rules">
           <p>Застрял на 3 минуты: ставь пометку и иди дальше. Пометки присылай мне пачкой.</p>
           <p>В будни решай только 3 экзамена из списка. Дек25, Мар26, Июн26 оставь на выходные.</p>
-          <p>10 января проверка: если на полном экзамене меньше 30 из 48, переносим цель на 13–14 марта.</p>
+          <p>10 января проверка: если на полном экзамене меньше 34 из 48 → нужен запас времени или экзамен в марте.</p>
         </div>
       </section>
 
@@ -95,7 +95,7 @@ export default function plan(el) {
     h += '</div>';
     const topics = data?.days[x.d];
     if (topics) {
-      // День с темами: отметка ставится сама, когда тест сдан на 80%
+      // День с темами: отметка ставится сама, когда тест сдан на 90%; при 80–89% («Почти») её можно поставить вручную
       const s = quizState();
       const lastDay = [...s.tests].reverse().find((t) => t.day === x.d);
       h += `<div class="pl-topics">${topics.map((tid) => {
@@ -104,7 +104,10 @@ export default function plan(el) {
         return `<span class="st-chip ${st.status}">${esc(t?.title_en || tid)}: ${st.best ? `${pctOf(st.best.score, st.best.total)}% · ` : ''}${STATUS_RU[st.status]}</span>`;
       }).join('')}</div>`;
       if (done[x.d]) h += `<div class="pl-doneb on" role="status">Сделано ✓${lastDay ? ` · тест ${lastDay.score} / ${lastDay.total}` : ''}</div>`;
-      else if (lastDay) h += `<p class="pl-last">Последний тест: <b>${lastDay.score} / ${lastDay.total}</b> — нужно 24 из 30. День остаётся открытым.</p>`;
+      else if (lastDay && grade(lastDay.score, lastDay.total) === 'almost') {
+        h += `<p class="pl-last">Последний тест: <b>${lastDay.score} / ${lastDay.total}</b> — почти! Перереши ошибки во вкладке «Ошибки». День можно отметить сделанным.</p>
+          <button class="pl-doneb" data-tog>Отметить: сделано</button>`;
+      } else if (lastDay) h += `<p class="pl-last">Последний тест: <b>${lastDay.score} / ${lastDay.total}</b> — нужно 27 из 30. День остаётся открытым.</p>`;
       h += `<a class="pl-testb" href="#quiz?day=${x.d}">${done[x.d] ? 'Пройти тест ещё раз' : lastDay ? 'Пройти тест ещё раз (30 вопросов)' : 'Тему прошёл — начать тест (30 вопросов)'}</a>`;
     } else if (!data && !x.ex) {
       h += '<p class="pl-last muted">Загрузка теста…</p>';

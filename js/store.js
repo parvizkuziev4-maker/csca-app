@@ -1,9 +1,21 @@
+// ПРАВИЛО: не менять ключи и формат без миграции — у пользователей хранится прогресс.
+// Ключ csca-progress-v1 никогда не переименовывать и не удалять.
+// Новое поле или другой формат → поднять DATA_VERSION и дописать шаг в MIGRATIONS.
+//
 // Прогресс в localStorage. Одна запись, одна структура — легко экспортировать.
+import { readJSON, writeJSON, backup, backupKey, isPlainObject } from './safe-storage.js';
+
 const KEY = 'csca-progress-v1';
+export const DATA_VERSION = 1;
+// Шаг миграции: из версии N в N+1. Данные переносятся, а не стираются.
+const MIGRATIONS = {
+  // 0 → 1: очень старые записи без номера версии; формат тот же
+  0: (o) => { o.version = 1; return o; },
+};
 
 export function emptyState() {
   return {
-    version: 1,
+    version: DATA_VERSION,
     done: {},          // { 'YYYY-MM-DD#index': true } — сделанные блоки
     subtopics: {},     // { 'topicId|subIndex': 'ok' | 'repeat' }
     cards: {},         // { cardId: { streak, correct, wrong, lastAnswer } }
@@ -21,23 +33,37 @@ let state = load();
 const listeners = new Set();
 
 function load() {
-  try {
-    const raw = localStorage.getItem(KEY);
-    if (!raw) return emptyState();
-    return merge(JSON.parse(raw));
-  } catch {
-    return emptyState();
-  }
+  const obj = readJSON(KEY, null, isPlainObject); // не читается → копия в csca-backup-<дата>
+  if (!obj) return emptyState();
+  return merge(obj, true);
 }
 
-function merge(obj) {
+// Миграции и проверка полей. Если что-то не того типа — сначала копия в csca-backup-<дата>, потом исправление.
+function merge(obj, persist = false) {
   const base = emptyState();
-  if (!obj || typeof obj !== 'object') return base;
-  return {
+  if (!isPlainObject(obj)) return base;
+  let changed = false;
+  let ver = Number.isInteger(obj.version) ? obj.version : 0;
+  if (ver < DATA_VERSION) {
+    backup(`csca-progress-v1: перед миграцией с версии ${ver}`, { [KEY]: JSON.stringify(obj) });
+    while (ver < DATA_VERSION) { obj = MIGRATIONS[ver](obj) || obj; ver++; }
+    obj.version = DATA_VERSION;
+    changed = true;
+  }
+  const bad = ['done', 'subtopics', 'cards', 'mistakes', 'settings'].filter((k) => k in obj && !isPlainObject(obj[k]));
+  if ('exams' in obj && !Array.isArray(obj.exams)) bad.push('exams');
+  if (bad.length) {
+    backup(`csca-progress-v1: неожиданный тип полей ${bad.join(', ')}`, { [KEY]: JSON.stringify(obj) });
+    for (const k of bad) delete obj[k];
+    changed = true;
+  }
+  const out = {
     ...base, ...obj,
     settings: { ...base.settings, ...(obj.settings || {}) },
     exams: Array.isArray(obj.exams) ? obj.exams : [],
   };
+  if (persist && changed) writeJSON(KEY, out);
+  return out;
 }
 
 export function get() {
@@ -45,7 +71,7 @@ export function get() {
 }
 
 export function save() {
-  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* память переполнена */ }
+  writeJSON(KEY, state); // при ошибке (память переполнена) приложение работает дальше
   listeners.forEach((fn) => fn(state));
 }
 
@@ -59,6 +85,7 @@ export function onChange(fn) {
 }
 
 export function reset() {
+  backupKey(KEY, 'сброс прогресса');
   const keepSettings = state.settings;
   state = emptyState();
   state.settings = keepSettings;
@@ -76,6 +103,7 @@ export function importJson(text) {
   }
   delete obj.app;
   delete obj.exportedAt;
+  backupKey(KEY, 'перед импортом прогресса');
   state = merge(obj);
   save();
 }
